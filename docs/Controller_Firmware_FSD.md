@@ -2,7 +2,7 @@
 
 Dec 24, 2026 · @Hog
 
-This document describes what the handheld controller firmware does as of the Dec 24, 2026 code. That code has been compiled and run in a simulator; it still has to be tried on V1 controller hardware. It is one of four specifications: Car Firmware, Controller Firmware (this one), Car Hardware and Controller Hardware. It uses protocol version 2; the car and controller must run the same version and carry an identical `Protocol.h`.
+This document describes what the handheld controller firmware does as of the Dec 24, 2026 code. That code has been compiled and run in a simulator; it still has to be tried on V1 controller hardware. It is one of four specifications: Car Firmware, Controller Firmware (this one), Car Hardware and Controller Hardware. It uses protocol version 3; the car and controller must run the same version and carry an identical `Protocol.h`.
 
 ## 1. Scope
 
@@ -14,7 +14,7 @@ This document describes what the handheld controller firmware does as of the Dec
 
 1. Pairs with one car over ESP-NOW using a three-step handshake and remembers the car's MAC address in flash.
 2. Reads a two-axis joystick and five buttons and mixes them into left and right motor commands.
-3. Sends drive and weapon commands to the car: every 20 ms while driving, every 50 ms when idle or in the menu, every 100 ms when not linked.
+3. Sends drive and weapon commands to the car: every 20 ms while driving, every 50 ms when idle or in the menu, every 100 ms once the car has been silent for 3 s.
 4. Shows link state, signal strength, radio channel and the car's battery on a 128×64 OLED, with a low-battery warning. The link counts as up only while the car replies.
 5. Offers a 19-item settings menu with an edit screen, help pages, stick calibration, pairing, a trim test and a startup tune.
 
@@ -62,7 +62,7 @@ The sketch is a cooperative loop. The Arduino IDE joins all `.ino` tabs into one
 
 ## 5. Communication Protocol (Controller View)
 
-The packet is a packed 27-byte struct defined in `Protocol.h` and shared with the car (see Car Firmware FSD): `protocolVersion`, `packetType` and `channel` (1 byte each), then `motor_A1`, `motor_A2`, `motor_B1`, `motor_B2`, `weapon` and `battery` (4-byte ints). Packets are accepted only if they are exactly 27 bytes with `PROTOCOL_VERSION` (2). The driving channel comes from `getRadioChannel()`: the last byte of the controller's own MAC modulo 3 gives 0 → channel 1, 1 → channel 6, 2 → channel 11. Pairing always uses channel 1 (`BINDING_CHANNEL`).
+The packet is a packed 28-byte struct defined in `Protocol.h` and shared with the car (see Car Firmware FSD): `protocolVersion`, `packetType` and `channel` (1 byte each), then `motor_A1`, `motor_A2`, `motor_B1`, `motor_B2`, `weapon` and `battery` (4-byte ints), then `signal` (1 byte, dBm, telemetry only). Packets are accepted only if they are exactly 28 bytes with `PROTOCOL_VERSION` (3). The driving channel comes from `getRadioChannel()`: the last byte of the controller's own MAC modulo 3 gives 0 → channel 1, 1 → channel 6, 2 → channel 11. Pairing always uses channel 1 (`BINDING_CHANNEL`).
 
 | Type | Controller does |
 | --- | --- |
@@ -70,9 +70,13 @@ The packet is a packed 27-byte struct defined in `Protocol.h` and shared with th
 | 2 `PKT_BIND_ACK` | Receives it from the car; the first one that echoes the right channel wins and its sender MAC is kept |
 | 3 `PKT_BIND_CONFIRM` | Sends it to the car every 100 ms for 1.5 s after the acknowledgement, carrying the drive channel |
 | 1 `PKT_DRIVE` | Sends drive and weapon values to the car |
-| 4 `PKT_TELEMETRY` | Receives the car's battery voltage (mV), every 200 ms while the car is accepting drive packets |
+| 4 `PKT_TELEMETRY` | Receives the car's battery voltage (mV) and how strongly the car hears the controller (dBm), every 200 ms while the car is accepting drive packets |
 
 The link counts as up only while telemetry from the paired car keeps arriving (within 650 ms). The radio-level send acknowledgement is still tracked, but only to tell "car off" from "car on but not answering". A packet from the paired car with the wrong size or version marks a firmware mismatch.
+
+**Long Range mode.** `startRadio()` lets the radio hear normal and Espressif Long Range packets. `setLongRange()` picks how packets to the car are sent: Long Range at 500 kbit/s or normal at 1 Mbit/s. While the car has replied in the last 3 s, all drive packets are Long Range. Otherwise every second one is a normal packet, because firmware before version 3 cannot hear Long Range, and it must hear something to report the mismatch. Pairing uses normal packets.
+
+**One packet at a time.** `SendData()` sends nothing while the last packet is still being sent (`radioBusy`, cleared by the send callback, ignored after 200 ms). At the edge of the range the radio repeats a packet many times; without this, old stick positions would queue up.
 
 ## 6. Operating Modes
 
@@ -88,9 +92,9 @@ The link counts as up only while telemetry from the paired car keeps arriving (w
 ### 6.2 Normal setup
 
 1. Read the car MAC from flash into RAM (`cachedCarMac`). `carPaired` is false if no MAC is saved.
-2. Station mode, 19.5 dBm, Wi-Fi sleep off, ESP-NOW on the channel from `getRadioChannel()` (restart the board if it fails). Add the car as a unicast peer.
-3. Send callback: on success, record the time.
-4. Receive callback: ignore packets not from the paired car. Wrong size or version: record a mismatch time. Current telemetry: store the battery, the signal strength and the time.
+2. Station mode, 20 dBm, Wi-Fi sleep off, Long Range packets accepted, ESP-NOW on the channel from `getRadioChannel()` (restart the board if it fails). Add the car as a unicast peer.
+3. Send callback: clear `radioBusy`. On success, record the time.
+4. Receive callback: ignore packets not from the paired car. Wrong size or version: record a mismatch time. Current telemetry: store the battery, the weaker of the two signal strengths (the car's and ours) and the time.
 
 ### 6.3 Normal loop
 
@@ -98,14 +102,14 @@ The link counts as up only while telemetry from the paired car keeps arriving (w
 2. **Link status:** up if telemetry arrived in the last 650 ms. Two rising notes when it comes up, two falling notes when it is lost.
 3. **Menu open:** run only the menu, and send "motors off, weapon off" every 50 ms. The car stays stopped and the link stays up.
 4. **Let-go check:** the car is kept stopped until the stick has been within 400 counts of center, with UP and the stick button released. This is asked at power-on, after the menu, and after more than 2 s without a link. A shorter dropout does not ask.
-5. **Not linked:** a 1000 Hz, 100 ms beep every 10 s. The screen shows, in this order of priority: `NOT PAIRED` / No car / Press SEL to pair; `FIRMWARE` / Mismatch after a mismatched packet in the last 2.5 s; `NO REPLY` / Car on if the car's radio acknowledged a send in the last 500 ms; otherwise `NO SIGNAL` / Waiting. A drive packet is sent every 100 ms. If no car is saved, nothing is sent, and SELECT starts pairing.
-6. **Linked:** the screen shows `CONNECTED`, four signal bars, a battery symbol, the car battery as x.x V, and the channel. Battery and signal are averaged. The screen is redrawn only on a change, at most every 500 ms. Below 3.4 V it shows `LOW BATTERY` / Charge the car and beeps every 10 s, until the voltage is above 3.5 V. While the let-go check is waiting it shows Let go instead.
-7. **Adaptive rate:** input counts as active when any motor value is not zero or UP or the stick button is held. Active sends every 20 ms, idle every 50 ms. On letting go, the stop packet is sent at once.
+5. **Not linked:** a 1000 Hz, 100 ms beep every 10 s. The screen shows, in this order of priority: `NOT PAIRED` / No car / Press SEL to pair; `FIRMWARE` / Mismatch after a mismatched packet in the last 2.5 s; `NO REPLY` / Car on if the car's radio acknowledged a send in the last 500 ms; otherwise `NO SIGNAL` / Waiting. If no car is saved, nothing is sent, and SELECT starts pairing.
+6. **Linked:** the screen shows `CONNECTED`, the signal strength in dBm, four signal bars, a battery symbol, the car battery as x.x V, and the channel. Battery and signal are averaged. The screen is redrawn only on a change, at most once a second. Below 3.4 V it shows `LOW BATTERY` / Charge the car and beeps every 10 s, until the voltage is above 3.5 V. While the let-go check is waiting it shows Let go instead.
+7. **Adaptive rate:** input counts as active when any motor value is not zero or UP or the stick button is held. Active sends every 20 ms, idle every 50 ms. This continues for 3 s after the car's last reply, because the car may still hear the controller; after that a packet goes out every 100 ms. On letting go, the stop packet is sent at once, or as soon as the radio is free.
 8. Wait 1 ms.
 
 ### 6.4 Pairing
 
-**Setup:** station mode, 19.5 dBm, ESP-NOW on channel 1, broadcast peer. The drive channel from `getRadioChannel()` is worked out once (`bindDriveChannel`). The receive callback ignores packets that are not the current protocol, keeps the sender MAC of the first acknowledgement that echoes that channel and raises a flag. Flash writes are done in the loop, not the callback.
+**Setup:** station mode, 20 dBm, ESP-NOW on channel 1, broadcast peer. The drive channel from `getRadioChannel()` is worked out once (`bindDriveChannel`). The receive callback ignores packets that are not the current protocol, keeps the sender MAC of the first acknowledgement that echoes that channel and raises a flag. Flash writes are done in the loop, not the callback.
 
 **Loop:**
 
@@ -179,7 +183,7 @@ Listed in menu order. Code uses the names in the `SettingId` list (for example `
 9. **Pin values.** Positive speed goes to input 1 of the motor, negative to input 2. Then `Motor A dir`, `Motor B dir` and `Swap motors` are applied.
 10. **Weapon.** UP held: `Weapon on`. UP released: `Weapon off`.
 
-`SendData()` sets the drive packet header (`PKT_DRIVE`) and sends the 27 bytes to the car MAC held in RAM. It does not touch flash.
+`SendData()` sets the drive packet header (`PKT_DRIVE`) and sends the 28 bytes to the car MAC held in RAM, unless the last packet is still being sent (Section 5). It does not touch flash.
 
 ## 9. Functional Requirements
 
@@ -188,9 +192,9 @@ Listed in menu order. Code uses the names in the `SettingId` list (for example `
 | CR-01 | The controller shall enter Pairing Mode if MENU is held at power-up or "Pair a car" was chosen, and Normal Mode otherwise. |
 | CR-02 | At boot it shall load the settings from flash, using defaults for any never saved or out of range, convert settings from older firmware once, and load the car MAC into RAM. |
 | CR-03 | It shall drive on the channel from `getRadioChannel()` (1, 6 or 11) and pair on channel 1. |
-| CR-04 | It shall send drive packets every 20 ms while input is active, every 50 ms when idle, every 100 ms when not linked (only if a car is saved), and send a stop packet at once when input goes idle. |
+| CR-04 | It shall send drive packets every 20 ms while input is active, every 50 ms when idle, every 100 ms when the car has not replied for 3 s (only if a car is saved), and send a stop packet at once when input goes idle. It shall not queue drive packets. |
 | CR-05 | It shall treat the link as up only while telemetry from the paired car arrived within the last 650 ms. |
-| CR-06 | It shall show `CONNECTED` with signal bars, channel and car battery (x.x V) when linked, `LOW BATTERY` below 3.4 V until above 3.5 V, `NOT PAIRED` when no car is saved, `FIRMWARE` / Mismatch after a mismatched packet, `NO REPLY` when the car's radio answers but the car does not, and `NO SIGNAL` otherwise. |
+| CR-06 | It shall show `CONNECTED` with signal strength (dBm and bars), channel and car battery (x.x V) when linked, `LOW BATTERY` below 3.4 V until above 3.5 V, `NOT PAIRED` when no car is saved, `FIRMWARE` / Mismatch after a mismatched packet, `NO REPLY` when the car's radio answers but the car does not, and `NO SIGNAL` otherwise. |
 | CR-07 | It shall accept only current-protocol packets (exact size, `PROTOCOL_VERSION`), and telemetry only from the paired car. |
 | CR-08 | It shall compute motor and weapon values as in Section 8. |
 | CR-09 | It shall provide the 19-item menu with the button actions in Section 6.5 and save all settings to flash when an edit is confirmed. |
@@ -211,11 +215,12 @@ All are named constants in `ConfigData.h`, except the pairing timings (top of `l
 
 | Parameter | Value |
 | --- | --- |
-| Packet interval | 20 ms active, 50 ms idle, 100 ms not linked |
+| Packet interval | 20 ms active, 50 ms idle, 100 ms after 3 s without a reply |
+| Radio mode | Long Range, 500 kbit/s; normal, 1 Mbit/s, for pairing and every second packet without a car |
 | Link-lost threshold | 650 ms without telemetry |
 | Car radio threshold | 500 ms without an acknowledged send (`NO REPLY` vs `NO SIGNAL`) |
 | Mismatch shown for | 2.5 s after the last mismatched packet |
-| Protocol version | 2 |
+| Protocol version | 3 |
 | Let-go check | within 400 counts of center; asked after 2 s without a link |
 | Low battery | on below 3.4 V, off above 3.5 V |
 | Stick full range | 1800 ADC counts from center |
@@ -227,7 +232,7 @@ All are named constants in `ConfigData.h`, except the pairing timings (top of `l
 | Button release, hold delay, repeat, fast steps | 30 ms, 400 ms, 150 ms, after 1.5 s |
 | Driving screen redraw | at most every 500 ms |
 | Waiting beep | 1000 Hz, 100 ms every 10 s |
-| TX power, CPU, I2C | 19.5 dBm, 80 MHz, 400 kHz |
+| TX power, CPU, I2C | 20 dBm, 80 MHz, 400 kHz |
 
 ## 11. Storage
 

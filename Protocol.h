@@ -17,25 +17,33 @@
  *   The controller saves the car's MAC. The car saves the controller's MAC
  *   and the drive channel. Both restart into Normal Mode.
  *
- * Driving (on the saved drive channel):
+ * Driving (on the saved drive channel, in Long Range mode):
  *   controller --DRIVE every 20-100 ms----> car
  *   controller <--TELEMETRY every 200 ms--- car  (only while DRIVE packets arrive)
  *   The controller shows CONNECTED only while TELEMETRY keeps arriving,
  *   so CONNECTED means "the car is really listening to this controller".
+ *
+ * Long Range mode is a slower Espressif radio mode that reaches farther. Firmware
+ * before version 3 cannot hear it. So pairing uses normal packets, and so does
+ * everything a car or controller with other firmware must be able to hear:
+ *   - a controller without a car sends every second DRIVE packet as a normal one
+ *   - a car answers a controller with other firmware with a normal packet
  * ==============================================================================
  */
 #pragma once
 #include <stdint.h>
 
-// Version 1 was the old 25-byte packet with no version byte.
-const uint8_t PROTOCOL_VERSION = 2;
+// Version 1: 25-byte packet with no version byte.
+// Version 2: 27-byte packet that starts with the version.
+// Version 3: Long Range mode, and the car reports how well it hears the controller.
+const uint8_t PROTOCOL_VERSION = 3;
 
 enum PacketType : uint8_t {
   PKT_BIND_REQUEST = 0,  // controller -> everyone: "I want to pair"
   PKT_DRIVE        = 1,  // controller -> car: motor and weapon values
   PKT_BIND_ACK     = 2,  // car -> controller: "I heard you"
   PKT_BIND_CONFIRM = 3,  // controller -> car: "I heard you too, save me"
-  PKT_TELEMETRY    = 4   // car -> controller: battery voltage (also proves the car is listening)
+  PKT_TELEMETRY    = 4   // car -> controller: battery and signal (also proves the car is listening)
 };
 
 const uint8_t       BINDING_CHANNEL     = 1;    // pairing always happens on this Wi-Fi channel
@@ -49,6 +57,7 @@ struct __attribute__((packed)) RC_Packet_Structure {
   int motor_B1; int motor_B2;   // DRIVE: 0-255
   int weapon;                   // DRIVE: servo angle 0-180
   int battery;                  // TELEMETRY: car battery in millivolts
+  int8_t signal;                // TELEMETRY: how strongly the car hears the controller, in dBm
 };
 
 // True if the received bytes are a packet in THIS protocol version

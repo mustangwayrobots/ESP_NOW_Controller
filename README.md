@@ -9,7 +9,8 @@ Developed for high school STEM and robotics education. It runs on an ESP32-C3 wi
 ## ✨ Features
 
 * Pairs with one car and remembers it. Pairing survives power-off and web flashing.
-* Shows the link state, signal strength, radio channel and the car's battery, with a low-battery warning.
+* Long Range radio mode, for driving farther away.
+* Shows the link state, signal strength in dBm, radio channel and the car's battery, with a low-battery warning.
 * 19-item settings menu: speed limit, acceleration, steering, trims, stick calibration, motor direction, weapon angles, startup tune and more. Press the stick on any item for help.
 * Built-in trim test that drives the car forward and back.
 * The car never drives off by itself: after power-on or the menu, the stick must be let go first.
@@ -55,6 +56,10 @@ Hold UP or DOWN to move faster.
 1. Run **Calibrate stick** first.
 2. Run **Trim test**. The car drives forward, then backward. Press MENU to stop it.
 3. If it drifts, change **Fwd trim** or **Rev trim**: **+** slows the left wheel, **-** slows the right wheel. Then test again.
+
+### Signal strength
+
+The number next to the signal bars is the signal in dBm. Closer to zero is better: **-50** is strong, **-90** is weak. It shows the weaker direction, car to controller or controller to car. To compare two spots or two antennas, hold the controller the same way and watch the number for about 10 seconds.
 
 ### Screens when not connected
 

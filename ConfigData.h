@@ -28,7 +28,9 @@ const unsigned long REARM_AFTER_MS  = 2000;  // link lost this long: the stick m
 // Radio
 const unsigned long SEND_INTERVAL_ACTIVE_MS  = 20;    // packet every 20 ms (50 Hz) while driving
 const unsigned long SEND_INTERVAL_IDLE_MS    = 50;    // every 50 ms when the stick is parked or the menu is open
-const unsigned long SEND_INTERVAL_WAITING_MS = 100;   // while the car is not answering
+const unsigned long SEND_INTERVAL_WAITING_MS = 100;   // while no car has answered for a while
+const unsigned long KEEP_SENDING_MS          = 3000;  // after the last reply, keep sending at full speed this long
+const unsigned long SEND_STUCK_MS            = 200;   // stop waiting for the radio to finish a packet after this long
 const unsigned long LINK_TIMEOUT_MS          = 650;   // no reply (telemetry) from the car for this long = not linked
 const unsigned long CAR_RADIO_TIMEOUT_MS     = 500;   // no radio-level ACK for this long = car is off or out of range
 const unsigned long MISMATCH_SHOW_MS         = 2500;  // show "firmware mismatch" this long after the last mismatched packet
@@ -73,7 +75,8 @@ extern volatile unsigned long lastSendAckTime;    // last time the car's radio a
 extern volatile unsigned long lastTelemetryTime;  // last time the car replied (0 = never)
 extern volatile unsigned long lastMismatchTime;   // last packet from our car in another protocol version (0 = never)
 extern volatile int carBatteryMv;                 // car battery from the last telemetry
-extern volatile int carSignalDbm;                 // signal strength of the last telemetry
+extern volatile int carSignalDbm;                 // signal strength in dBm, the weaker of the two directions
+extern volatile bool radioBusy;                   // the last packet is still being sent
 
 // setupBindingMode.ino (written by the radio callback)
 extern volatile bool carAnswered;          // a car has acknowledged our bind request
