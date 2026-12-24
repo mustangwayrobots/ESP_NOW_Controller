@@ -48,6 +48,12 @@ bool anyButtonPressed() {
 }
 
 static unsigned long holdStart = 0;
+static bool ignoreHeld = false;
+
+// The next readUpDown() calls do nothing until UP and DOWN have both been let go
+void ignoreHeldUpDown() {
+  ignoreHeld = true;
+}
 
 // For the menu: +1 = one step UP, -1 = one step DOWN, 0 = nothing to do.
 // One step per push. Holding the button repeats after HOLD_DELAY_MS.
@@ -57,6 +63,8 @@ int readUpDown() {
   unsigned long now = millis();
 
   int direction = (int)upButton.down - (int)downButton.down;
+  if (ignoreHeld && (upButton.down || downButton.down)) return 0;
+  ignoreHeld = false;
   if (direction != lastDirection) {           // newly pushed, or let go
     lastDirection = direction;
     holdStart = lastStep = now;
