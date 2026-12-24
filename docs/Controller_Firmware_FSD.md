@@ -16,7 +16,7 @@ This document describes what the handheld controller firmware does as of the Dec
 2. Reads a two-axis joystick and five buttons and mixes them into left and right motor commands.
 3. Sends drive and weapon commands to the car: every 20 ms while driving, every 50 ms when idle or in the menu, every 100 ms once the car has been silent for 3 s.
 4. Shows link state, signal strength, radio channel and the car's battery on a 128×64 OLED, with a low-battery warning. The link counts as up only while the car replies.
-5. Offers a 19-item settings menu with an edit screen, help pages, stick calibration, pairing, a trim test and a startup tune.
+5. Offers a 20-item settings menu with an edit screen, help pages, stick calibration, pairing, a trim test and a startup tune.
 
 ## 3. Hardware Dependencies
 
@@ -105,7 +105,7 @@ The link counts as up only while telemetry from the paired car keeps arriving (w
 3. **Menu open:** run only the menu, and send "motors off, weapon off" every 50 ms. The car stays stopped and the link stays up.
 4. **Let-go check:** the car is kept stopped until the stick has been within 400 counts of center, with UP and the stick button released. This is asked at power-on, after the menu, and after more than 2 s without a link. A shorter dropout does not ask.
 5. **Not linked:** a 1000 Hz, 100 ms beep every 10 s. The screen shows, in this order of priority: `NOT PAIRED` / No car / Press SEL to pair; `FIRMWARE` / Mismatch after a mismatched packet in the last 2.5 s, with Update the car or Update this remote, whichever is older; `NO REPLY` / Car on if the car's radio has acknowledged sends for 1 s (none older than 500 ms) and the car has not replied for 10 s; otherwise `NO SIGNAL` / Waiting, with Move closer to it for the first 10 s after the last reply and Turn on the car after that. If no car is saved, nothing is sent, and SELECT starts pairing.
-6. **Linked:** the screen shows `CONNECTED`, the signal strength in dBm, four signal bars, a battery symbol, the car battery as x.x V, and the channel. Battery and signal are averaged. The screen is redrawn only on a change, at most once a second. Below 3.6 V it shows `LOW BATTERY` / Charge the car and beeps every 10 s, until the voltage is above 3.7 V. Readings below 2.5 V mean the car has no battery and give no warning. When the controller's own battery is low it shows `LOW BATTERY` / Charge the remote. While the let-go check is waiting it shows Let go instead.
+6. **Linked:** the screen shows `CONNECTED`, the signal strength in dBm, four signal bars, a battery symbol, the car battery as x.x V, and the channel. Battery and signal are averaged. The screen is redrawn only on a change, at most once a second. When only the signal strength changed, just the header is sent (about 6 ms). Below 3.6 V it shows `LOW BATTERY` / Charge the car and beeps every 10 s, until the voltage is above 3.7 V. Readings below 2.5 V mean the car has no battery and give no warning. When the controller's own battery is low it shows `LOW BATTERY` / Charge the remote. While the let-go check is waiting it shows Let go instead.
 7. **Adaptive rate:** input counts as active when any motor value is not zero or UP or the stick button is held. Active sends every 20 ms, idle every 50 ms. This continues for 3 s after the car's last reply, because the car may still hear the controller; after that a packet goes out every 100 ms. On letting go, the stop packet is sent at once, or as soon as the radio is free.
 8. Wait 1 ms.
 
@@ -133,9 +133,9 @@ Every screen has a white header bar (title left, info right), a main area and a 
 | DOWN | Next item (lower on screen) | Value −1 | Next page |
 | Stick press | Help on this item | Startup tune: play it | n/a |
 
-- **List:** header `SETTINGS` and n/19, four rows with the current item highlighted and its value on the right. Moving past either end wraps around. The menu reopens at the item it was closed on.
+- **List:** header `SETTINGS` and n/20, four rows with the current item highlighted and its value on the right. Moving past either end wraps around. The menu reopens at the item it was closed on.
 - **Edit:** header shows the setting name and EDIT, the value in large text, a range bar with a mark at the factory default (not for on/off items, tune or actions) and a hint.
-- **Help:** header shows the setting name and n/19, with its help text wrapped over up to four lines.
+- **Help:** header shows the setting name and n/20, with its help text wrapped over up to four lines.
 - **Buttons:** a press counts at once. A release counts after the contact has been open for 30 ms, so bounce cannot count twice. UP and DOWN repeat every 150 ms after being held for 400 ms, and after 1.5 s values with a range of 100 or more move in steps of 5. If UP or DOWN is held while the menu opens (UP is the weapon button), it does nothing until released.
 - Saving writes the changed settings to flash and shows `Saved` for 0.5 s.
 - **Calibrate stick:** asks to let go and press SELECT, waits 0.3 s, then averages 64 readings of each axis. Refused if an axis moves more than 150 counts or its center is outside 1600 to 2900. MENU leaves without a change.
@@ -157,16 +157,17 @@ Listed in menu order. Code uses the names in the `SettingId` list (for example `
 | --- | --- | --- | --- | --- |
 | Max speed | 0 | 0–100 % | 100 | Fastest either wheel may turn, in every situation |
 | Accel rate | 3 | 0–100 % | 90 | Soft start: 0 takes 1 s from stop to full, 90 takes 0.1 s, 100 is instant |
+| Start power | 21 | 0–40 % | 10 | Power added to the smallest speed, so the motors start turning |
 | Steer rate | 4 | 0–100 % | 40 | Steering share of max speed |
 | Steer expo | 5 | 0–100 % | 60 | Blend of linear and cubic steering |
-| Spin speed | 6 | 0–100 % | 100 | Spin-on-demand speed, as a share of Max speed |
+| Spin speed | 6 | 0–100 % | 100 | Spin-on-demand speed at full stick, as a share of Max speed |
 | Fwd trim | 1 | −50 to 50 | 0 | Drift fix going forward: + slows left wheel, − slows right |
 | Rev trim | 2 | −50 to 50 | 0 | Same, in reverse |
 | Trim test | 12 | 1–10 s | 3 | Length of each test leg; saving runs the test |
 | Calibrate stick | n/a | n/a | n/a | Learns the stick center |
-| Deadzone | 13 | 20–150 | 20 | Center deadzone in raw ADC counts |
-| Motor A dir | 7 | Normal / Rev | Normal | Swap A pins |
-| Motor B dir | 8 | Normal / Rev | Normal | Swap B pins |
+| Deadzone | 13 | 20–150 | 80 | Center deadzone in raw ADC counts |
+| Left wheel | 7 | Normal / Rev | Normal | Reverse the left wheel |
+| Right wheel | 8 | Normal / Rev | Normal | Reverse the right wheel |
 | Swap motors | 9 | No / Yes | No | Swap A and B channels |
 | Weapon on | 10 | 0–180° | 180 | Servo angle while UP is held |
 | Weapon off | 11 | 0–180° | 0 | Servo angle when UP is released |
@@ -180,15 +181,15 @@ Listed in menu order. Code uses the names in the `SettingId` list (for example `
 
 `calculateDriveValues()` fills in the packet; the caller then sends it with `SendData()`. `calculateStopValues()` fills in motors off and weapon off. Left drives motor A, right drives motor B. Steps in order:
 
-1. **Center.** Throttle = throttle center − raw, because pushing forward lowers the reading. Steering = raw − steering center. Units are raw ADC counts.
-2. **Deadzone.** An axis below `Deadzone` (at least 20) becomes 0.
+1. **Center.** Throttle = throttle center − raw, because pushing forward lowers the reading. Steering = raw − steering center. Units are raw ADC counts, the average of 4 readings (`STICK_SAMPLES`).
+2. **Stick position.** An axis within `Deadzone` (at least 20) is 0. From there it grows from 0 to ±1 at the full range: 1800 counts (`STICK_FULL_RANGE`), or less if the center is closer than that to either end of the ADC (minus 50 counts, `STICK_EDGE_MARGIN`). The ESP32-C3 reads 4095 from about 2.8 V, so with a 3.3 V joystick the upper side has less room. The same range is used on both sides.
 3. **Top speed** = `Max speed` × 2.55. No later step goes past it.
-4. **Spin held:** both wheels at top speed × `Spin speed` in opposite directions toward the steering side, or stopped if steering is centered.
-5. **Otherwise arcade drive.** Each axis is divided by 1800 counts (`STICK_FULL_RANGE`) and clamped to ±1. Throttle is scaled to ± top speed. Steering blends linear and cubic by `Steer expo`, then is scaled by top speed × `Steer rate`. Left = throttle + steering, right = throttle − steering, each clamped to ± top speed.
+4. **Spin held:** both wheels at steering × top speed × `Spin speed`, in opposite directions toward the steering side.
+5. **Otherwise arcade drive.** Throttle is scaled to ± top speed. Steering blends linear and cubic by `Steer expo`, then is scaled by top speed × `Steer rate`. Left = throttle + steering, right = throttle − steering, each clamped to ± top speed.
 6. **Trim** scales one wheel by (1 − trim / 255): `Fwd trim` when throttle is positive, `Rev trim` when negative, none when only steering. It never changes a wheel's direction.
 7. **Acceleration limit.** Speeding up is limited to full scale in (100 − `Accel rate`)% of 1000 ms, measured in real time (time step capped at 50 ms). Slowing down is instant. Reversing passes through zero first. At 100% there is no limit.
-8. **Jitter floor.** A wheel value below 15 becomes 0.
-9. **Pin values.** Positive speed goes to input 1 of the motor, negative to input 2. Then `Motor A dir`, `Motor B dir` and `Swap motors` are applied.
+8. **Start power.** A wheel speed below 3 becomes 0. Any other speed is mapped from 0…top speed to `Start power`…top speed.
+9. **Pin values.** Positive speed goes to input 1 of the motor, negative to input 2. Then `Left wheel`, `Right wheel` and `Swap motors` are applied.
 10. **Weapon.** UP held: `Weapon on`. UP released: `Weapon off`.
 
 `SendData()` sets the drive packet header (`PKT_DRIVE`) and sends the 28 bytes to the car MAC held in RAM, unless the last packet is still being sent (Section 5). It does not touch flash.
@@ -205,7 +206,7 @@ Listed in menu order. Code uses the names in the `SettingId` list (for example `
 | CR-06 | It shall show `CONNECTED` with signal strength (dBm and bars), channel and car battery (x.x V) when linked, `LOW BATTERY` when the car is below 3.6 V until above 3.7 V, or when its own battery is low, `NOT PAIRED` when no car is saved, `FIRMWARE` / Mismatch after a mismatched packet, `NO REPLY` when the car's radio keeps answering but the car does not, and `NO SIGNAL` otherwise. |
 | CR-07 | It shall accept only current-protocol packets (exact size, `PROTOCOL_VERSION`), and telemetry only from the paired car. |
 | CR-08 | It shall compute motor and weapon values as in Section 8. |
-| CR-09 | It shall provide the 19-item menu with the button actions in Section 6.5 and save all settings to flash when an edit is confirmed. |
+| CR-09 | It shall provide the 20-item menu with the button actions in Section 6.5 and save all settings to flash when an edit is confirmed. |
 | CR-10 | While the menu is open it shall send only stop packets (motors off, weapon off). |
 | CR-11 | In Pairing Mode it shall broadcast a bind request with its drive channel every 200 ms, keep searching for 1 s after the first acknowledgement that echoes that channel, choose the car with the strongest signal, save the MAC only if it changed, send the confirmation for 1.5 s and restart. |
 | CR-12 | Pairing shall time out after 60 s, or end when MENU is pressed, and keep the old pairing. |
@@ -236,8 +237,9 @@ All are named constants in `ConfigData.h`, except the pairing timings (top of `l
 | Low own battery | both stick axes at 80 to 95% of their calibrated center for 8 s; off above 97% |
 | Dim, sleep | after 1 minute, 10 minutes without a touch |
 | Stick full range | 1800 ADC counts from center |
+| Stick samples per pass | 4 |
 | Deadzone minimum | 20 ADC counts |
-| Jitter floor | 15 of 255 |
+| Smallest speed sent | 3 of 255, before Start power |
 | Accel ramp at 0% | 1000 ms stop to full; time step capped at 50 ms |
 | Bind request / confirm interval | 200 ms / 100 ms |
 | Comparing cars, confirm time, pairing timeout | 1 s, 1.5 s, 60 s |
@@ -251,7 +253,7 @@ All are named constants in `ConfigData.h`, except the pairing timings (top of `l
 All flash access is in `storage.ino`, namespace `rc-config`.
 
 - `set_N`: the settings, saved by position in the `SettingId` list. New settings must be added at the end of that list. Actions are not saved. On load, a value outside its range is replaced by its default.
-- `set_ver`: the settings version, now 2. When it is missing or lower, `upgradeSettings()` runs once: a saved Rev trim changes sign, because it used to work the wrong way round, and an Accel rate of 50 (the old default) becomes 90.
+- `set_ver`: the settings version, now 3. When it is missing or lower, `upgradeSettings()` runs once. Below 2: a saved Rev trim changes sign, because it used to work the wrong way round, and an Accel rate of 50 (the old default) becomes 90. Below 3: a Deadzone of 20 (the old default) becomes 80.
 - `mac`: the car MAC as the text `xx:xx:xx:xx:xx:xx`. Read once at boot; anything else means not paired. Written only when pairing finds a different car.
 
 ## 12. Observations and Optimization Candidates
