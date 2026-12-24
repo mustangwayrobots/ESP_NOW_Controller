@@ -8,8 +8,14 @@ name: Compile and Deploy Firmware
 #   - the boards: every HARDWARE_Vx in that sketch's HardwareConfig.h
 #                 (#if / #elif / #ifdef lines). No HardwareConfig.h, or no
 #                 HARDWARE_Vx in it = one build with no board flag.
+#                 An optional line inside a board's block tells students what it
+#                 looks like:  #define BOARD_DESCRIPTION "ESP32-C3 Zero, colour LED"
 #   - libraries:  the repo's own libraries/ folder, if it has one. Each project
 #                 carries the libraries it needs; nothing is downloaded from elsewhere.
+#
+# Pull requests are compiled too, so mistakes show up before they are merged.
+# Only main is published. The site holds just the flasher: old files are removed
+# on every publish.
 #
 # The firmware is published as separate pieces (bootloader, partition table,
 # boot_app0, app), each flashed at its own address, exactly like Arduino IDE.
@@ -23,6 +29,7 @@ name: Compile and Deploy Firmware
 on:
   push:
     branches: [ main ]
+  pull_request:             # compile only, nothing is published
   workflow_dispatch:        # lets you re-run the build from the Actions tab
 
 permissions:
@@ -40,7 +47,34 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Project Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
+      # Only for projects with a Protocol.h that says "MUST BE IDENTICAL in the X and Y
+      # repos". Different text with the SAME version number is a mistake: stop. A new
+      # version number is an update in progress: only warn, so one repo can go first.
+      - name: Compare Protocol.h with the other repo
+        env:
+          THIS_REPO: ${{ github.event.repository.name }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          [ -f Protocol.h ] || { echo "No Protocol.h here, nothing to compare."; exit 0; }
+          REPOS=$(sed -nE 's/.*MUST BE IDENTICAL in the ([A-Za-z0-9._-]+) and ([A-Za-z0-9._-]+) repos.*/\1 \2/p' Protocol.h)
+          version() { sed -nE 's/.*PROTOCOL_VERSION *= *([0-9]+).*/\1/p' "$1"; }
+          for REPO in $REPOS; do
+            [ "${REPO,,}" = "${THIS_REPO,,}" ] && continue
+            if ! curl -fsSL --retry 3 -o /tmp/other_protocol.h "https://raw.githubusercontent.com/$OWNER/$REPO/main/Protocol.h"; then
+              echo "::warning::Could not read Protocol.h from $REPO, so it was not compared."
+            elif cmp -s Protocol.h /tmp/other_protocol.h; then
+              echo "Protocol.h is identical in $REPO."
+            elif [ "$(version Protocol.h)" = "$(version /tmp/other_protocol.h)" ]; then
+              echo "::error::Protocol.h differs from $REPO but has the same PROTOCOL_VERSION."
+              diff Protocol.h /tmp/other_protocol.h || true
+              exit 1
+            else
+              echo "::warning::Protocol.h here is version $(version Protocol.h), but $REPO has version $(version /tmp/other_protocol.h). Update $REPO too."
+            fi
+          done
 
       - name: Setup Arduino CLI
         uses: arduino/setup-arduino-cli@v2
@@ -96,12 +130,20 @@ jobs:
             BUILD_DIR="/tmp/build_${LOWER_HW}"     # outside the repo, so it is never published
             if [ "$HW" = "DEFAULT" ]; then
               LABEL="Standard board"
-              FLAGS=()
+              DESCRIPTION=""
+              FLAGS=(--build-property "compiler.cpp.extra_flags=-DBUILD_COMMIT=$COMMIT")
             else
               LABEL="Hardware ${HW#HARDWARE_}"          # e.g. "Hardware V4"
+              # The text in BOARD_DESCRIPTION, from this board's block only
+              DESCRIPTION=$(awk -v hw="$HW" '
+                /^[ \t]*#[ \t]*(if|elif|ifdef|else|endif)/ { mine = ($0 ~ ("(^|[^A-Za-z0-9_])" hw "([^A-Za-z0-9_]|$)")) }
+                mine && /^[ \t]*#[ \t]*define[ \t]+BOARD_DESCRIPTION[ \t]/ {
+                  if (match($0, /".*"/)) { print substr($0, RSTART + 1, RLENGTH - 2); exit }
+                }' "$SKETCH_DIR/HardwareConfig.h")
               # compiler.*.extra_flags ADD -DHARDWARE_Vx on top of the board's
               # own settings (build.extra_flags would REPLACE them).
-              FLAGS=(--build-property "compiler.cpp.extra_flags=-D$HW"
+              # BUILD_COMMIT lets the firmware print which build it is.
+              FLAGS=(--build-property "compiler.cpp.extra_flags=-D$HW -DBUILD_COMMIT=$COMMIT"
                      --build-property "compiler.c.extra_flags=-D$HW")
             fi
 
@@ -153,8 +195,8 @@ jobs:
               }' > "./flash/$MANIFEST_NAME"
 
             BOARDS_JSON=$(echo "$BOARDS_JSON" | jq \
-              --arg id "$HW" --arg label "$LABEL" --arg manifest "$MANIFEST_NAME" \
-              '. + [{id: $id, label: $label, manifest: $manifest}]')
+              --arg id "$HW" --arg label "$LABEL" --arg manifest "$MANIFEST_NAME" --arg description "$DESCRIPTION" \
+              '. + [{id: $id, label: $label, description: $description, manifest: $manifest}]')
           done
 
           # Everything the flasher page shows comes from this file
@@ -171,9 +213,17 @@ jobs:
           echo "build-info.json:"
           cat ./flash/build-info.json
 
+          # The published site: the flasher, plus a front page that leads to it
+          mkdir -p ./site
+          cp -r ./flash ./site/flash
+          printf '%s\n' '<!DOCTYPE html>' '<meta charset="utf-8">' \
+            '<meta http-equiv="refresh" content="0; url=flash/">' '<title>Firmware Flasher</title>' \
+            '<a href="flash/">Open the firmware flasher</a>' > ./site/index.html
+
       - name: Deploy to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v3
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./
-          keep_files: true
+          publish_dir: ./site
+          keep_files: false       # remove files from earlier builds

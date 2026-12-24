@@ -225,6 +225,10 @@
     select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,0.2); }
     select:disabled { cursor: not-allowed; opacity: 0.6; }
 
+    .board-notes { margin: 0.75rem 0 0 1.1rem; color: var(--muted); font-size: 0.88rem; line-height: 1.6; }
+    .board-notes:empty { display: none; }
+    .board-notes b { color: var(--text); font-weight: 600; }
+
     .install-row { margin-top: 0.9rem; }
 
     .flash-btn {
@@ -340,12 +344,13 @@
         <div class="step-num">1</div>
         <div>
           <h2>Choose your board</h2>
-          <p>Pick the hardware version printed on your board.</p>
+          <p>Pick the version that matches your board. Not sure? Ask before you install. The wrong version will not work properly, and can make a motor run by itself.</p>
           <div class="select-wrap">
             <select id="hardware-select" disabled aria-label="Hardware version">
               <option value="">Loading…</option>
             </select>
           </div>
+          <ul id="board-notes" class="board-notes"></ul>
         </div>
       </section>
 
@@ -353,7 +358,7 @@
         <div class="step-num">2</div>
         <div>
           <h2>Plug it in</h2>
-          <p>Connect the board to this computer with a USB-C <em>data</em> cable. Close Arduino IDE's Serial Monitor if it's open.</p>
+          <p>Connect the board to this computer with a USB-C <em>data</em> cable. If you see two USB ports, use the one on the <b>ESP32 board</b>, not the one on the charger. If your robot has wheels, lift them off the table. Close Arduino IDE's Serial Monitor if it's open.</p>
         </div>
       </section>
 
@@ -390,7 +395,7 @@
         <li>No port in the list? Try another cable. Many USB cables only charge.</li>
         <li>Still nothing? Hold the <b>BOOT</b> button, tap <b>RESET</b>, release <b>BOOT</b>, then try again.</li>
         <li>After it finishes, press <b>RESET</b> or unplug and replug the board.</li>
-        <li>Wrong board version picked? Just flash again with the right one.</li>
+        <li>Wrong board version picked, or a motor runs by itself? Switch the robot off, then flash again with the right version.</li>
         <li>Board acting strange? Flash again with <b>Erase device</b> ticked for a clean start. You will need to pair it again.</li>
       </ul>
     </details>
@@ -473,6 +478,16 @@
           o.value = b.manifest;
           o.textContent = b.label;
           select.appendChild(o);
+        }
+        // What each board looks like (BOARD_DESCRIPTION in HardwareConfig.h)
+        const notes = document.getElementById('board-notes');
+        for (const b of boards) {
+          if (!b.description) continue;
+          const li = document.createElement('li');
+          li.innerHTML = '<b></b>: ';
+          li.querySelector('b').textContent = b.label;
+          li.append(b.description);
+          notes.appendChild(li);
         }
         select.disabled = boards.length === 0;
         setReady(boards.length === 1 ? boards[0].manifest : '');
