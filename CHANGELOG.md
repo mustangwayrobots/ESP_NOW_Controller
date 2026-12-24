@@ -12,6 +12,14 @@ The pairing is kept. Until both are updated, the controller shows **FIRMWARE / M
 - **Signal strength in dBm** next to the signal bars. Closer to zero is better: -50 is strong, -90 is weak. It shows the weaker direction, car to controller or controller to car.
 - **Less stutter at the edge of the range.** The controller keeps sending at full speed for 3 seconds when the car's replies stop, and it always sends the newest stick position instead of a queue of old ones.
 
+### Pairing and messages, second update
+- **Pairs with the car next to it.** When several cars are looking for a controller, as new cars do as soon as they are on, the one with the strongest signal wins. Before, it was whichever answered first.
+- **NO REPLY** no longer flashes when the car connects, or tells you to re-pair a car that is only out of range. At the edge of the range it now says **Move closer to it**.
+- The **Mismatch** screen says which one to update: **Update the car** or **Update this remote**.
+- **Trim test stops when the signal is lost.** Before, the car drove on by itself when the signal came back.
+- Holding MENU to cancel pairing no longer starts it again.
+- Opening the menu with UP held (weapon on) no longer scrolls the list.
+
 ### Driving
 - **Rev trim now works the right way round:** + slows the left wheel, - slows the right wheel, the same as Fwd trim. A Rev trim you already saved is flipped for you, so it keeps its meaning. Run the trim test again to check it.
 - Trim slows a wheel by a percentage. It works at any speed and can no longer make a wheel turn backwards.

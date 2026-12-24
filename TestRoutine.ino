@@ -2,14 +2,15 @@
 // TestRoutine.ino - Trim test: forward, pause, reverse, stop
 // ==============================================================================
 // "Moves the stick" in software by giving calculateDriveValues() a position
-// relative to the calibrated stick center. Press MENU to stop early.
+// relative to the calibrated stick center. Press MENU to stop early. Losing the
+// signal ends the test too, so the car cannot drive off again when it comes back.
 
-// One part of the test. Returns true if MENU was pressed (stop the test).
+// One part of the test. Returns true if the test must stop: MENU pressed or signal lost.
 static bool testLeg(const char* label, const char* footer, int throttleOffset, unsigned long ms) {
   unsigned long start = millis();
   while (millis() - start < ms) {
     readInputs();
-    if (menuButton.pressed) return true;
+    if (menuButton.pressed || !carLinked()) return true;
     calculateDriveValues(currentSettings[SET_ZERO_THROTTLE] + throttleOffset,
                          currentSettings[SET_ZERO_STEER], false, false);   // no spin, weapon off
     SendData();
@@ -34,6 +35,6 @@ void runTrimTest() {
               || testLeg("PAUSE", "Stopped",           0,                1000)
               || testLeg("REV",   "Driving backward",  STICK_FULL_RANGE, legMs);
 
-  showStatus("TRIM TEST", "", stopped ? "Stopped" : "Done", "");
+  showStatus("TRIM TEST", "", stopped ? "Stopped" : "Done", carLinked() ? "" : "Signal lost");
   waitStopped(1000);
 }

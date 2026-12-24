@@ -69,6 +69,7 @@ bool ActiveMenu() {
       menuScreen = MENU_CLOSED;
       screenInvalidate();          // the driving screen redraws on the next pass
     } else {
+      if (menuScreen == MENU_CLOSED) ignoreHeldUpDown();   // UP may still be held for the weapon
       showList();                  // open the menu, or go back without saving
     }
     return menuScreen != MENU_CLOSED;

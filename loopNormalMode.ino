@@ -26,14 +26,23 @@ static bool stickAtRest() {
 
 // Screen and sound while the car is not answering
 static void showWaiting(const char* channelText) {
+  // "The car's radio answers, but the car does not" is only worth saying when it lasts.
+  // It also happens for a moment while connecting, and at the edge of the range.
+  static unsigned long radioOnlySince = 0;         // 0 = not now
+  bool repliedLately = carHeardWithin(REPLIED_LATELY_MS);
+  if (repliedLately || !isRecent(lastSendAckTime, CAR_RADIO_TIMEOUT_MS)) radioOnlySince = 0;
+  else if (radioOnlySince == 0) radioOnlySince = millis();
+  bool noReply = radioOnlySince != 0 && millis() - radioOnlySince >= NO_REPLY_AFTER_MS;
+
   if (!carPaired) {
     showStatus("NOT PAIRED", channelText, "No car", "Press SEL to pair");
   } else if (isRecent(lastMismatchTime, MISMATCH_SHOW_MS)) {
-    showStatus("FIRMWARE", channelText, "Mismatch", "Update car + remote");
-  } else if (isRecent(lastSendAckTime, CAR_RADIO_TIMEOUT_MS)) {
+    showStatus("FIRMWARE", channelText, "Mismatch",
+               carProtocol < PROTOCOL_VERSION ? "Update the car" : "Update this remote");
+  } else if (noReply) {
     showStatus("NO REPLY", channelText, "Car on", "Re-pair or update car");
   } else {
-    showStatus("NO SIGNAL", channelText, "Waiting", "Turn on the car");
+    showStatus("NO SIGNAL", channelText, "Waiting", repliedLately ? "Move closer to it" : "Turn on the car");
   }
   beepEvery(10000, 1000, 100);
 }
