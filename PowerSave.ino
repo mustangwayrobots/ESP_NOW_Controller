@@ -24,7 +24,7 @@ const float SUPPLY_OK      = 0.97;   // above this it is fine again
 const float SUPPLY_LOWEST  = 0.80;   // less than this is somebody pushing the stick
 const float SUPPLY_MATCH   = 0.03;   // both axes must have sunk by the same share
 const int   STILL_COUNTS   = 60;     // a stick held by a hand moves more than this
-const int   MOVED_COUNTS   = 200;    // this much is a push or a release, not noise
+const int   MOVED_COUNTS   = 120;    // this much is a push or a release, not noise
 const int   STILL_CHECKS   = 15;     // checks (20 ms each) that a stick must be still before the car may move
 const unsigned long SUPPLY_HOLD_MS = 8000;   // the warning goes on or off after this long
 
@@ -32,7 +32,8 @@ const unsigned long SUPPLY_HOLD_MS = 8000;   // the warning goes on or off after
 // the car can drive it changes slowly, so holding the stick a little to one corner is
 // not mistaken for an empty battery. A real battery sinks much slower than this.
 const float SUPPLY_FALL    = 0.00004;   // 0.2% per second
-const float SUPPLY_RISE    = 0.0002;    // 1% per second
+const float SUPPLY_RISE    = 0.01;      // 50% per second, once the stick is really still. A wrong
+                                        // estimate (stick held at power-on) is then soon gone
 const float SUPPLY_LEARN   = 0.2;       // share of the difference, while the car is kept stopped
 
 static float supplyShare   = 1.0;    // estimate: the 3.3 V supply now, 1.0 = as at the calibration
@@ -75,7 +76,7 @@ static void checkSupply(bool carMayMove) {
   if (resting) {
     float change = min((throttle + steer) / 2, 1.0f) - supplyShare;
     if (carMayMove) {
-      change = constrain(change, -SUPPLY_FALL, SUPPLY_RISE);
+      change = constrain(change, -SUPPLY_FALL, stillChecks == STILL_CHECKS ? SUPPLY_RISE : 0.0f);
     } else {
       supplyLearned = fabsf(change) < 0.01;
       change *= SUPPLY_LEARN;
