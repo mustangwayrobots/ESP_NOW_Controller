@@ -26,7 +26,9 @@ Developed for high school STEM and robotics education. It runs on an ESP32-C3 wi
 ## ⚡ Firmware Installation & Web Flashing
 
 1. Switch the controller off. Connect it to your computer with a USB-C **data** cable. Use the port on the **ESP32 board**, not the one on the charger.
-2. Open the [Firmware Flasher](https://mustangwayrobots.github.io/ESP_NOW_Controller/flash/) in Chrome or Edge and follow its steps.
+2. Open the [Firmware Flasher](https://mustangwayrobots.github.io/ESP_NOW_Controller/flash/) in Chrome or Edge and follow its steps. Pick your version:
+   * **V1:** has a small booster board
+   * **V2:** has an HT7833 regulator (small, 3 legs) and no booster board
 3. When asked **Erase device**, leave the box **unchecked**. Your pairing and settings are kept.
 4. Unplug the cable, then switch the controller on. While the cable is in, the switch cannot turn it off.
 5. The car and the controller must run matching firmware (same protocol version). After updating one, update the other too.
@@ -39,7 +41,7 @@ A new controller shows **CALIBRATE**. Let go of the stick and press **SELECT**. 
 
 1. Unplug the car's USB cable. Hold the **bind button** on the car while switching it on, then let go. The car waits 60 seconds.
 2. On the controller, open the menu and choose **Pair a car**. A controller that has never been paired shows **NOT PAIRED**: press **SELECT**. Holding **MENU** while switching the controller on also works.
-3. The controller shows **Paired!** and both restart.
+3. The controller shows **Paired!** and the transmit power it uses, and both restart. 20 dBm is full power. A V2 controller may use less on battery.
 
 Pair one car at a time, with the car close to its controller.
 
@@ -91,7 +93,8 @@ You cannot break anything for good. If your change does not work, the [flasher](
 3. Open **Tools > Manage Libraries**, search for `U8g2`, and install **U8g2 by oliver**, version **2.36.19**. It draws the screen.
 4. [Download the code](https://mustangwayrobots.github.io/ESP_NOW_Controller/flash/ESP_NOW_Controller.zip) and unzip it (on Windows: right-click, **Extract All**).
 5. Open the `ESP_NOW_Controller` folder and double-click `ESP_NOW_Controller.ino`. You should see all the files as tabs along the top.
-6. Choose **Tools > Board > esp32 > MakerGO ESP32 C3 SuperMini**.
+6. Do you have a V2 controller? Change `#define HARDWARE_V1` near the top of that file to `#define HARDWARE_V2`.
+7. Choose **Tools > Board > esp32 > MakerGO ESP32 C3 SuperMini**.
 
 Did you use GitHub's own **Download ZIP** button? Then rename the folder from `ESP_NOW_Controller-main` to `ESP_NOW_Controller` first. If Arduino IDE offers to create a folder and move the file, say no: the other tabs would be left behind.
 
@@ -112,7 +115,7 @@ Did you use GitHub's own **Download ZIP** button? Then rename the folder from `E
 | When each screen is shown while driving | `loopNormalMode.ino` |
 | Beeps, and the startup tunes | `Sounds.ino` and `songs2.h` |
 | How pairing works | `loopBindingMode.ino` |
-| Pins, or adding a board | `HardwareConfig.h`. V1 is the only board so far, and the file explains how to add one. |
+| Pins, or adding a board | `HardwareConfig.h`. The file explains how to add one. |
 
 A new **factory value** shows up only after **Factory reset** in the menu, because the controller keeps the settings it has already saved.
 
