@@ -28,6 +28,11 @@ Update the car too, because both use the new low-battery level. Pairing and sett
 
 ## 2026-12-24
 
+### V2 controllers
+- **V2 is back on the web flasher.** Pick V1 if your controller has a small booster board, and V2 if it has an HT7833 regulator (small, 3 legs) instead. Both use the same pins.
+- **V2 controllers pair and drive on battery.** V2's regulator cannot supply the radio at full power, so the car never heard it. Every controller now finds the strongest power that works, when pairing and each time it connects to the car. Controllers that can use full power still do.
+- The **Paired!** screen shows that power, for example 20 dBm.
+
 ### Protocol version 3 (update the car at the same time)
 The pairing is kept. Until both are updated, the controller shows **FIRMWARE / Mismatch** and the car does not drive.
 - **Longer range:** the car and controller now talk in Espressif's Long Range radio mode. Pairing still uses normal packets.
@@ -65,7 +70,6 @@ The pairing is kept. Until both are updated, the controller shows **FIRMWARE / M
 - Tune 94 (90210) can be selected, and tune 1 (Abdelazer) has notes.
 
 ### Web flasher
-- V2 is no longer offered until it has been tested on a real board.
 - Clearer steps: which USB port to use, and what each board version looks like.
 - Old firmware files are removed from the site. Pull requests are compiled before they are merged.
 

@@ -17,12 +17,6 @@ volatile int carBatteryMv = 0;
 volatile int carSignalDbm = 0;
 volatile bool radioBusy = false;
 
-// millis(), but never 0, because 0 means "never" in the times above
-static unsigned long timeStamp() {
-  unsigned long now = millis();
-  return now ? now : 1;
-}
-
 void setupNormalMode() {
   carPaired = readStoredMac(cachedCarMac);
   WiFi.mode(WIFI_STA);                       // the MAC address can only be read with Wi-Fi on
@@ -38,11 +32,6 @@ void setupNormalMode() {
   } else {
     Serial.println("[NORMAL] No car is paired yet.");
   }
-
-  esp_now_register_send_cb([](const esp_now_send_info_t *tx_info, esp_now_send_status_t status) {
-    if (status == ESP_NOW_SEND_SUCCESS) lastSendAckTime = timeStamp();
-    radioBusy = false;
-  });
 
   esp_now_register_recv_cb([](const esp_now_recv_info_t *recv_info, const uint8_t *data, int len) {
     if (memcmp(recv_info->src_addr, cachedCarMac, 6) != 0) return;   // not our car

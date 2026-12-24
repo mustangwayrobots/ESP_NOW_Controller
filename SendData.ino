@@ -11,10 +11,18 @@ bool SendData() {
   static unsigned long sendTime = 0;
   if (radioBusy && millis() - sendTime < SEND_STUCK_MS) return false;
 
+  // Without a car, packets take turns at every transmit power. As soon as the car
+  // replies, find the strongest power that works. (The car is still stopped then.)
+  static bool searching = true;
+  bool carHeard = carHeardWithin(KEEP_SENDING_MS);
+  if (!carHeard)      useNextRadioPower(2);
+  else if (searching) findRadioPower(cachedCarMac);
+  searching = !carHeard;
+
   // Long Range while there is a car. Without one, every second packet is a normal
   // one, so a car with older firmware hears it and can report the mismatch.
   static bool longRange = false;
-  longRange = carHeardWithin(KEEP_SENDING_MS) || !longRange;
+  longRange = carHeard || !longRange;
   setLongRange(cachedCarMac, longRange);
 
   setPacketHeader(SendingData, PKT_DRIVE);
