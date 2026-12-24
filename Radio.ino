@@ -1,6 +1,30 @@
 // ==============================================================================
-// Radio.ino - Starting the radio, adding a car, and choosing the channel
+// Radio.ino - Starting the radio, adding a car, choosing the channel and the power
 // ==============================================================================
+
+// Transmit powers, strongest first. Not every controller can use full power: each packet
+// is a short burst of current, and when the 3.3 V regulator cannot keep up (V2 on battery),
+// the packet goes out garbled. So the controller looks for the strongest power that works.
+const wifi_power_t RADIO_POWERS[] = { WIFI_POWER_20dBm, WIFI_POWER_15dBm, WIFI_POWER_11dBm, WIFI_POWER_8_5dBm };
+const int RADIO_POWER_COUNT  = sizeof(RADIO_POWERS) / sizeof(RADIO_POWERS[0]);
+const int POWER_TEST_PACKETS = 10;    // test packets per power
+const int POWER_TEST_GOOD    = 8;     // this many acknowledged = no need to try a lower power
+const int POWER_TEST_BETTER  = 3;     // a lower power must be heard this many times more to win
+
+static volatile bool lastSendHeard = false;   // the last packet was acknowledged
+
+// millis(), but never 0, because 0 means "never" in the shared times
+static unsigned long timeStamp() {
+  unsigned long now = millis();
+  return now ? now : 1;
+}
+
+// Runs inside the Wi-Fi task after every packet, so it only stores a few numbers
+static void onPacketSent(const esp_now_send_info_t *tx_info, esp_now_send_status_t status) {
+  lastSendHeard = (status == ESP_NOW_SEND_SUCCESS);
+  if (lastSendHeard) lastSendAckTime = timeStamp();
+  radioBusy = false;
+}
 
 // Turns on ESP-NOW on one Wi-Fi channel. Restarts the board if that fails.
 void startRadio(uint8_t channel) {
@@ -19,6 +43,46 @@ void startRadio(uint8_t channel) {
     ESP.restart();
   }
   esp_wifi_set_channel(channel, WIFI_SECOND_CHAN_NONE);
+  esp_now_register_send_cb(onPacketSent);
+}
+
+// While no car is heard, packets take turns at every power, so a controller that
+// cannot use full power is heard too. Each power is kept for this many packets.
+void useNextRadioPower(int packetsPerPower) {
+  static int count = 0;
+  WiFi.setTxPower(RADIO_POWERS[count / packetsPerPower % RADIO_POWER_COUNT]);
+  count++;
+}
+
+// Finds the strongest power at which this car really hears us, and stays on it. The
+// car's radio acknowledges each packet it hears, so those are counted. This takes
+// about 20 ms when full power works. Returns the power in dBm.
+float findRadioPower(const uint8_t* mac) {
+  RC_Packet_Structure packet = {};
+  setPacketHeader(packet, PKT_BIND_ACK);     // a car ignores this type
+
+  int best = 0, bestHeard = 0;
+  for (int i = 0; i < RADIO_POWER_COUNT && bestHeard < POWER_TEST_GOOD; i++) {
+    WiFi.setTxPower(RADIO_POWERS[i]);
+    int heard = 0;
+    for (int n = 0; n < POWER_TEST_PACKETS; n++) {
+      if (n == 3 && heard == 0) break;       // hopeless, go on to the next power
+      lastSendHeard = false;
+      radioBusy = true;                      // cleared by onPacketSent()
+      if (esp_now_send(mac, (uint8_t *)&packet, sizeof(packet)) != ESP_OK) radioBusy = false;
+      unsigned long start = millis();
+      while (radioBusy && millis() - start < SEND_STUCK_MS) delay(1);
+      if (lastSendHeard) heard++;
+    }
+    if (i == 0 || heard >= bestHeard + POWER_TEST_BETTER) {
+      best = i;
+      bestHeard = heard;
+    }
+  }
+  WiFi.setTxPower(RADIO_POWERS[best]);
+  float dBm = (int)RADIO_POWERS[best] / 4.0f;   // the numbers are quarters of a dBm
+  Serial.printf("[RADIO] Transmit power %.1f dBm: the car heard %d of %d test packets\n", dBm, bestHeard, POWER_TEST_PACKETS);
+  return dBm;
 }
 
 // ESP-NOW only sends to boards that were added as a "peer" first
