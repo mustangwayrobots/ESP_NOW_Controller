@@ -16,7 +16,7 @@ Pushing to `main` makes GitHub Actions build every board version and publish the
 
 ## Rules
 - `Protocol.h` must stay byte-for-byte identical to `../ESP_NOW_CAR/Protocol.h`. If you change it, change both, bump the protocol version, and note it in both CHANGELOGs.
-- Pin numbers live only in `HardwareConfig.h`; the settings menu lives in `Settings.h`; tuning numbers and shared variables live in `ConfigData.h`. V1 is the only board: add V2 to `HardwareConfig.h` only after its pins are tested on a real board, because CI scans that file and offers every board to students.
+- Pin numbers live only in `HardwareConfig.h`; the settings menu lives in `Settings.h`; tuning numbers and shared variables live in `ConfigData.h`. The boards are V1 (booster) and V2 (HT7833 regulator), with the same pins. Add another only after its pins are tested on a real board, because CI scans that file and offers every board to students.
 - Never reorder or remove a name in `SettingId` (`Settings.h`): settings are saved by that number. If a saved value changes meaning, raise `SETTINGS_VERSION` in `storage.ino` and convert it in `upgradeSettings()`.
 - Use `waitStopped()` instead of `delay()` for anything in Normal Mode that takes longer than a moment, so the car stays stopped and the link stays up.
 - Web flashing must not erase the saved pairing or settings: keep the separate-pieces flashing and `new_install_prompt_erase: true` in `.github/workflows/build.yml`.

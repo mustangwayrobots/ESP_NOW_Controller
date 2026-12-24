@@ -3,7 +3,8 @@
  * loopBindingMode.ino - Pairing with a car
  * ==============================================================================
  * 1. Send a bind request over and over until a car acknowledges it.
- * 2. Save that car, send it confirmations for a moment, then restart and drive.
+ * 2. Save that car, and find the strongest transmit power it hears (Radio.ino).
+ * 3. Send it confirmations for a moment, then restart and drive.
  * If no car answers, or MENU is pressed, the old pairing stays saved.
  */
 const unsigned long BIND_TIMEOUT_MS   = 60000; // give up if no car answers (the car also waits 60 s)
@@ -54,6 +55,7 @@ static void searchForCar(unsigned long searchStart) {
 
   if (millis() - lastSend > BIND_SEND_MS) {
     lastSend = millis();
+    useNextRadioPower(1);
     sendBindPacket(everyone, PKT_BIND_REQUEST);
   }
 }
@@ -61,14 +63,16 @@ static void searchForCar(unsigned long searchStart) {
 static void confirmCar() {
   static unsigned long answerTime = 0;
   static unsigned long lastSend = 0;
+  static float power = 0;
   if (answerTime == 0) {
-    answerTime = millis();
     saveCar();
+    power = findRadioPower(bindingMac);
     soundConnected();
+    answerTime = millis();
   }
 
-  char footer[24];
-  snprintf(footer, sizeof(footer), "Car ..:%02x:%02x", bindingMac[4], bindingMac[5]);
+  char footer[32];   // for example "Car ..:a1:b2  20 dBm"
+  snprintf(footer, sizeof(footer), "Car ..:%02x:%02x  %g dBm", bindingMac[4], bindingMac[5], power);
   showStatus("PAIRING", "", "Paired!", footer);
 
   if (millis() - lastSend > CONFIRM_SEND_MS) {

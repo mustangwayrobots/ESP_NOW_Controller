@@ -34,7 +34,7 @@ A new controller shows **CALIBRATE**. Let go of the stick and press **SELECT**. 
 
 1. Hold the **bind button** on the car while switching it on, then let go. The car waits 60 seconds.
 2. On the controller, open the menu and choose **Pair a car**. A controller that has never been paired shows **NOT PAIRED**: press **SELECT**. Holding **MENU** while switching the controller on also works.
-3. The controller shows **Paired!** and both restart.
+3. The controller shows **Paired!** and the transmit power it uses, and both restart. 20 dBm is full power. A V2 controller may use less on battery.
 
 Pair one car at a time, with the car close to its controller.
 
@@ -76,7 +76,7 @@ The number next to the signal bars is the signal in dBm. Closer to zero is bette
 
 * **Board:** MakerGO ESP32 C3 SuperMini · **Core:** esp32 3.3.12 (Boards Manager)
 * **Library:** U8g2 2.36.19 (Library Manager). A pinned copy is kept in `libraries/U8g2` for the GitHub build; Arduino IDE uses the one in your own libraries folder.
-* Open `ESP_NOW_Controller.ino`. V1 is the only board so far. `HardwareConfig.h` explains how to add one.
+* Open `ESP_NOW_Controller.ino`. For a V2 controller, change `#define HARDWARE_V1` near the top to `HARDWARE_V2`. V1 has a small booster board; V2 has an HT7833 regulator (small, 3 legs) instead.
 * To add or change a menu setting, edit `Settings.h`. Everything about a setting is on one line there.
 
 ---

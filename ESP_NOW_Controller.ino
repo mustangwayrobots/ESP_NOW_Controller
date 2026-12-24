@@ -14,9 +14,9 @@
 #include <U8g2lib.h>
 #include "ConfigData.h"
 
-// --- Board choice: V1 is the only board so far. See HardwareConfig.h to add one. ---
+// --- Board choice: change HARDWARE_V1 below to HARDWARE_V2 for the V2 board ---
 // (A build that passes -DHARDWARE_Vx, like the GitHub flasher build, overrides this.)
-#if !defined(HARDWARE_V1)
+#if !defined(HARDWARE_V1) && !defined(HARDWARE_V2)
   #define HARDWARE_V1
 #endif
 #include "HardwareConfig.h" // Pin numbers and screen type per board

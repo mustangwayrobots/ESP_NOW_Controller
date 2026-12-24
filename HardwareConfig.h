@@ -6,11 +6,14 @@
  *   THROTTLE pin = the forward/back stick axis (must be GPIO0-GPIO5: analog)
  *   STEER pin    = the left/right stick axis   (must be GPIO0-GPIO5: analog)
  *
- * Adding a board, for example V2:
- *   1. Copy the V1 block below its last line, change its first line to
- *        #elif defined(HARDWARE_V2)
- *      and set the pins from the V2 schematic.
- *   2. Test it on a real V2 board BEFORE pushing to main. The student flasher
+ * V1 and V2 use the same pins. They differ in how the battery feeds the ESP32:
+ *   V1 = small booster board to the 5V pin, V2 = HT7833 regulator to the 3V3 pin.
+ *
+ * Adding a board, for example V3:
+ *   1. Copy the V2 block below its last line, change its first line to
+ *        #elif defined(HARDWARE_V3)
+ *      and set the pins from the V3 schematic.
+ *   2. Test it on a real V3 board BEFORE pushing to main. The student flasher
  *      offers every board listed here.
  *   3. Update the board choice at the top of ESP_NOW_Controller.ino.
  *
@@ -19,9 +22,29 @@
  */
 #pragma once
 
+#if defined(HARDWARE_V1) && defined(HARDWARE_V2)
+  #error "Pick only one board: HARDWARE_V1 or HARDWARE_V2"
+#endif
+
 #if defined(HARDWARE_V1)
   #define BOARD_VERSION_STR "ESP32-C3 RC Controller V1"
-  #define BOARD_DESCRIPTION "1.3 inch screen, joystick and four buttons"
+  #define BOARD_DESCRIPTION "Has a small booster board that makes 5 V"
+  #define DEBUG_SERIAL_OUTPUT false  // true: print raw stick readings to Serial
+  #define OLED_SH1106_128X64
+  #define OLED_SDA_PIN      5
+  #define OLED_SCL_PIN      6
+  #define JOYSTICK_THROTTLE_PIN 3    // forward/back
+  #define JOYSTICK_STEER_PIN    4    // left/right
+  #define SPIN_BUTTON_PIN   7        // pressing the stick
+  #define MENU_BUTTON_PIN   10
+  #define SELECT_BUTTON_PIN 8
+  #define UP_BUTTON_PIN     1
+  #define DOWN_BUTTON_PIN   0
+  #define PIEZO_PIN         20
+
+#elif defined(HARDWARE_V2)
+  #define BOARD_VERSION_STR "ESP32-C3 RC Controller V2"
+  #define BOARD_DESCRIPTION "Has an HT7833 regulator (small, 3 legs) and no booster board"
   #define DEBUG_SERIAL_OUTPUT false  // true: print raw stick readings to Serial
   #define OLED_SH1106_128X64
   #define OLED_SDA_PIN      5

@@ -20,7 +20,7 @@ This document describes the handheld controller board as drawn in your EasyEDA p
 | Joystick press (Sel) | GPIO7 | GPIO7 | GPIO3 |
 | Everything else | same | same | same |
 
-The controller firmware matches schematics 1 and 2.
+Controller V1 is schematic 1 (booster). Controller V2 has the HT7833, so it is schematic 2 or 3; which one is still open (HC-1). The firmware matches schematics 1 and 2.
 
 ## 3. Hardware Functions
 
