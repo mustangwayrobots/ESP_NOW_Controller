@@ -11,7 +11,7 @@ Developed for high school STEM and robotics education. It runs on an ESP32-C3 wi
 * Pairs with one car and remembers it. Pairing survives power-off and web flashing.
 * Long Range radio mode, for driving farther away.
 * Shows the link state, signal strength in dBm, radio channel and the car's battery, with a low-battery warning.
-* 19-item settings menu: speed limit, acceleration, steering, trims, stick calibration, motor direction, weapon angles, startup tune and more. Press the stick on any item for help.
+* 20-item settings menu: speed limit, acceleration, start power, steering, trims, stick calibration, motor direction, weapon angles, startup tune and more. Press the stick on any item for help.
 * Built-in trim test that drives the car forward and back.
 * The car never drives off by itself: after power-on or the menu, the stick must be let go first.
 
@@ -73,9 +73,10 @@ The number next to the signal bars is the signal in dBm. Closer to zero is bette
 | Screen | Meaning |
 | :--- | :--- |
 | **NOT PAIRED** | No car saved. Press SELECT to pair one. |
-| **NO SIGNAL** | The car is off or out of range. |
-| **NO REPLY** | The car is on but not answering this controller. Re-pair it, or update its firmware. |
-| **FIRMWARE / Mismatch** | The car runs a different protocol version. Update both. |
+| **NO SIGNAL / Turn on the car** | The car is off, asleep or out of range. |
+| **NO SIGNAL / Move closer to it** | The signal was lost a moment ago. The car is probably out of range. |
+| **NO REPLY** | The car has been on for a while but does not answer this controller. Pair it again, or update its firmware. |
+| **FIRMWARE / Mismatch** | The two do not run matching firmware. The bottom line says which one to update: **the car** or **this remote** (the controller). |
 | **CONNECTED / Let go** | The stick is pushed. Let go of it once to start driving. If it stays, calibrate the stick. |
 | **No car found** (pairing) | Check that the car's LED was blinking very fast, and that both have the latest firmware. |
 
