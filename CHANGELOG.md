@@ -3,6 +3,40 @@
 All notable changes to the controller firmware. Newest first.
 The car and the controller must run the same **protocol version**.
 
+## 2026-12-24
+
+The protocol version is still 2, so this works with cars that have not been updated.
+
+### Driving
+- **Rev trim now works the right way round:** + slows the left wheel, - slows the right wheel, the same as Fwd trim. A Rev trim you already saved is flipped for you, so it keeps its meaning. Run the trim test again to check it.
+- Trim slows a wheel by a percentage. It works at any speed and can no longer make a wheel turn backwards.
+- **Max speed is a real limit** now, also in turns and when spinning. Spin speed is a percentage of Max speed.
+- **Accel rate is 90% by default** (was 50%). Controllers still set to 50% move to 90% once.
+- The car cannot drive off by itself: at power-on, after the menu and after a long loss of signal, let go of the stick once first.
+- Opening the menu switches the weapon off at once, and the trim test never runs the weapon.
+
+### Easier to use
+- **Calibrate stick** replaces Throttle zero and Steer zero. A new controller asks for it at the first power-on. Factory reset keeps it.
+- **Pair a car** from the menu, or press SELECT on the NOT PAIRED screen. Pairing searches for 60 seconds and MENU cancels it.
+- New driving screen: battery symbol, signal bars and a **LOW BATTERY** warning with a beep below 3.4 V.
+- Press the stick on any setting for help on it. On Startup tune it plays the tune. Any button stops a tune.
+- Hold UP or DOWN for faster changes. A normal press never moves two steps.
+- The menu is in a more useful order, with the trims and Trim test together, and reopens where you left it.
+- The connection stays up while the menu is open, so there is no NO SIGNAL afterwards.
+- A mark above the bar shows each setting's factory value.
+- Sounds when the car connects and when the signal is lost. Beeps no longer pause the driving.
+- One press of MENU or SELECT is never counted twice.
+- Tune 94 (90210) can be selected, and tune 1 (Abdelazer) has notes.
+
+### Web flasher
+- V2 is no longer offered until it has been tested on a real board.
+- Clearer steps: which USB port to use, and what each board version looks like.
+- Old firmware files are removed from the site. Pull requests are compiled before they are merged.
+
+### For programmers
+- `Settings.h` holds each setting on one line. The build stops if a line is missing or listed twice.
+- Joined or renamed: `ConfigData.ino`, `MenuHelp.ino`, `displayMsg.ino`, `Beep.ino`, `playtune.ino` (now `Sounds.ino`) and `RadioChannel.ino` (now `Radio.ino`). New: `Calibration.ino`.
+
 ## 2026-11-12
 
 ### Protocol version 2 (update the car at the same time)

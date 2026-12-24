@@ -1,13 +1,73 @@
 // ==============================================================================
-// loopNormalMode.ino - Normal Driving Loop & Connection State Management
+// loopNormalMode.ino - Driving: link status, screens, and sending the stick
 // ==============================================================================
 
+// True while the car keeps replying. (The time is copied first, then millis() is
+// read, so a reply arriving in between cannot make the subtraction go negative.)
+bool carLinked() {
+  unsigned long lastReply = lastTelemetryTime;
+  return lastReply != 0 && millis() - lastReply <= LINK_TIMEOUT_MS;
+}
+
+// True if something happened recently. 0 = it never happened.
+static bool isRecent(unsigned long eventTime, unsigned long limitMs) {
+  return eventTime != 0 && millis() - eventTime <= limitMs;
+}
+
+static bool stickAtRest() {
+  return abs(stickThrottle - currentSettings[SET_ZERO_THROTTLE]) < STICK_REST_ZONE &&
+         abs(stickSteer    - currentSettings[SET_ZERO_STEER])    < STICK_REST_ZONE;
+}
+
+// Screen and sound while the car is not answering
+static void showWaiting(const char* channelText) {
+  if (!carPaired) {
+    showStatus("NOT PAIRED", channelText, "No car", "Press SEL to pair");
+  } else if (isRecent(lastMismatchTime, MISMATCH_SHOW_MS)) {
+    showStatus("FIRMWARE", channelText, "Mismatch", "Update car + remote");
+  } else if (isRecent(lastSendAckTime, CAR_RADIO_TIMEOUT_MS)) {
+    showStatus("NO REPLY", channelText, "Car on", "Re-pair or update car");
+  } else {
+    showStatus("NO SIGNAL", channelText, "Waiting", "Turn on the car");
+  }
+  beepEvery(10000, 1000, 100);
+}
+
+// Screen and sound while driving
+static void showConnected(const char* channelText, bool stickReady) {
+  static int  smoothMv = 0;          // battery and signal are averaged, so they do not flicker
+  static int  smoothDbm = 0;
+  static bool batteryLow = false;
+  static unsigned long lastReplyUsed = 0;
+  static unsigned long notReadySince = 0;
+
+  unsigned long lastReply = lastTelemetryTime;
+  if (lastReply != lastReplyUsed) {  // a new reply, 5 times a second
+    bool longGap = lastReply - lastReplyUsed > LINK_TIMEOUT_MS;
+    lastReplyUsed = lastReply;
+    int mv = carBatteryMv, dbm = carSignalDbm;
+    if (longGap || smoothMv == 0) { smoothMv = mv; smoothDbm = dbm; }
+    smoothMv  = (smoothMv * 15 + mv) / 16;    // about 3 seconds
+    smoothDbm = (smoothDbm * 3 + dbm) / 4;
+    if (smoothMv < BATTERY_LOW_MV) batteryLow = smoothMv > 0;
+    if (smoothMv > BATTERY_OK_MV)  batteryLow = false;
+  }
+
+  if (stickReady) {
+    notReadySince = 0;
+    drawDriving(channelText, smoothMv, batteryLow, smoothDbm);
+    if (batteryLow) beepEvery(10000, 600, 300);
+  } else {
+    if (notReadySince == 0) notReadySince = millis();
+    bool stuck = millis() - notReadySince > 3000;
+    showStatus("CONNECTED", channelText, "Let go", stuck ? "Or MENU: calibrate" : "of the stick to start");
+  }
+}
+
 void loopNormalMode() {
-  // 1. ALWAYS read inputs first so button states are fresh on every loop cycle
   readInputs();
 
 #if DEBUG_SERIAL_OUTPUT
-  // Raw stick readings 5 times a second (set DEBUG_SERIAL_OUTPUT true in HardwareConfig.h)
   static unsigned long lastDebugPrint = 0;
   if (millis() - lastDebugPrint > 200) {
     lastDebugPrint = millis();
@@ -15,111 +75,64 @@ void loopNormalMode() {
   }
 #endif
 
-  // 2. Check the menu next. If active, run ONLY the menu and stop everything else.
-  if (ActiveMenu() == true) {
-    delay(10); 
-    return;    
+  // --- 1. Link status ---
+  static bool wasLinked = false;
+  static unsigned long lastLinkedTime = 0;
+  bool linked = carLinked();
+  if (linked) lastLinkedTime = millis();
+  if (linked && !wasLinked) soundConnected();
+  if (!linked && wasLinked) soundLost();
+  wasLinked = linked;
+
+  // --- 2. The stick must be let go once before the car may move. This is asked at
+  //        power-on, after the menu, and after a long loss of signal, so the car
+  //        never shoots off because the stick happened to be pushed. ---
+  static bool stickReady = false;
+
+  // --- 3. Menu. While it is open the car is kept stopped. ---
+  if (ActiveMenu()) {
+    stickReady = false;
+    keepCarStopped();
+    delay(10);
+    return;
   }
 
-  // 3. --- LINK WATCHDOG (C-25) ---
-  // Linked = the car REPLIED recently. The radio ACK alone only proves the car is on.
-  // (Copy each time first, then read millis(), so a reply arriving mid-check can't
-  //  make the subtraction go negative.)
-  unsigned long telemetryTime = lastTelemetryTime;
-  unsigned long sendAckTime   = lastSendAckTime;
-  unsigned long mismatchTime  = lastMismatchTime;
-  unsigned long now = millis();
-  TXConnectionStatus  = telemetryTime != 0 && (now - telemetryTime) <= LINK_TIMEOUT_MS;
-  bool carRadioHeard  = sendAckTime   != 0 && (now - sendAckTime)   <= CAR_RADIO_TIMEOUT_MS;
-  bool mismatchRecent = mismatchTime  != 0 && (now - mismatchTime)  <= MISMATCH_SHOW_MS;
+  if (millis() - lastLinkedTime > REARM_AFTER_MS) stickReady = false;
+  else if (stickAtRest() && !upButton.down && !stickButton.down) stickReady = true;
 
+  // --- 4. Screen ---
   static uint8_t channel = getRadioChannel();
-  char chText[8];
-  snprintf(chText, sizeof(chText), "CH %d", channel);
+  char channelText[8];
+  snprintf(channelText, sizeof(channelText), "CH %d", channel);
+  if (linked) showConnected(channelText, stickReady);
+  else        showWaiting(channelText);
 
-  // 4. --- WAITING STATE & AUTO-RECONNECTION ---
-  if (TXConnectionStatus == false) {
-    Beep(1000, 10000, 100); // 1000Hz tone, 10-second period, 100ms duration
-    
-    if (!carPaired)          showStatus("NOT PAIRED", chText, "No car",   "Hold MENU at power on");
-    else if (mismatchRecent) showStatus("FIRMWARE",   chText, "Mismatch", "Update car + remote");
-    else if (carRadioHeard)  showStatus("NO REPLY",   chText, "Car on",   "Re-pair or update car");
-    else                     showStatus("NO SIGNAL",  chText, "Waiting",  "Turn on the car");
-
-    // Periodically re-add the peer every 2 seconds while waiting, 
-    // allowing the controller to connect even if the car is turned on later!
-    // Not paired: nothing to talk to, so skip the peer and the sends
-    if (!carPaired) {
-      delay(1);
-      return;
-    }
-
-    static unsigned long lastPeerCheck = 0;
-    if (millis() - lastPeerCheck > PEER_RECHECK_MS) {
-      lastPeerCheck = millis();
-      
-      esp_now_peer_info_t peerInfo = {};
-      memset(&peerInfo, 0, sizeof(peerInfo));
-      memcpy(peerInfo.peer_addr, cachedCarMac, 6);
-      
-      peerInfo.channel = getRadioChannel();
-      peerInfo.ifidx   = WIFI_IF_STA;
-      peerInfo.encrypt = false;
-      
-      if (!esp_now_is_peer_exist(cachedCarMac)) {
-        esp_now_add_peer(&peerInfo);
-      }
-    }
-
-    // Drop transmission attempts to 100ms while disconnected to sync with car's timeout
-    static unsigned long lastWaitingSend = 0;
-    if (millis() - lastWaitingSend > SEND_INTERVAL_WAITING_MS) {
-      lastWaitingSend = millis();
-      CalculateMotorDriverValues(stickThrottle, stickSteer);
-      SendData(); 
-    }
-
-    delay(1); 
-    return; 
-  } else {
-    // Car battery, redrawn at most 4 times a second (each redraw takes ~25 ms)
-    static unsigned long lastDraw = 0;
-    if (millis() - lastDraw > 250) {
-      lastDraw = millis();
-      char big[12];
-      int batteryMv = carBatteryMv;
-      if (batteryMv > 0) snprintf(big, sizeof(big), "%.2f V", batteryMv / 1000.0);
-      else                           snprintf(big, sizeof(big), "-.-- V");   // no reading yet
-      showStatus("CONNECTED", chText, big, "Car battery");
-    }
+  if (!carPaired) {
+    if (selectButton.pressed) restartIntoPairing();
+    delay(1);
+    return;                       // nobody to send to
   }
 
-  // 5. --- ADAPTIVE PACKET RATE LOGIC ---
-  // Work out what we WOULD send, then use that to decide how often to send.
-  // (Raw stick values never read zero, so we judge by the finished motor command.)
-  CalculateMotorDriverValues(stickThrottle, stickSteer);
+  // --- 5. Work out what to send ---
+  if (stickReady) calculateDriveValues(stickThrottle, stickSteer, stickButton.down, upButton.down);
+  else            calculateStopValues();
 
-  bool isActive = (SendingData.motor_A1 != 0) || (SendingData.motor_A2 != 0) ||
-                  (SendingData.motor_B1 != 0) || (SendingData.motor_B2 != 0) ||
-                  UpButton || SpinButton;
+  bool active = SendingData.motor_A1 || SendingData.motor_A2 ||
+                SendingData.motor_B1 || SendingData.motor_B2 ||
+                upButton.down || stickButton.down;
 
+  // --- 6. Send it: fast while driving, slower when parked or waiting ---
   static bool wasActive = false;
-  if (wasActive && !isActive) {
-    lastSendTime = 0;  // Just let go of the stick: send the STOP packet right now
-  }
-  wasActive = isActive;
+  static unsigned long lastSendTime = 0;
+  unsigned long interval = !linked ? SEND_INTERVAL_WAITING_MS
+                         : active  ? SEND_INTERVAL_ACTIVE_MS
+                                   : SEND_INTERVAL_IDLE_MS;
+  bool justStopped = wasActive && !active;     // send the STOP packet right now
+  wasActive = active;
 
-  if (isActive) {
-    currentSendInterval = SEND_INTERVAL_ACTIVE_MS;  // Fast 50Hz response when driving
-  } else {
-    currentSendInterval = SEND_INTERVAL_IDLE_MS;   // Slow idle heartbeat when parked/steady
-  }
-
-  // 6. --- TRANSMIT ON ADAPTIVE INTERVAL ---
-  if (millis() - lastSendTime >= currentSendInterval) {
+  if (justStopped || millis() - lastSendTime >= interval) {
     lastSendTime = millis();
-    SendData();   
+    SendData();
   }
-  
-  delay(1); 
+  delay(1);
 }

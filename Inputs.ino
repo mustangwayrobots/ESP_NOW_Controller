@@ -1,44 +1,73 @@
 /**
  * ==============================================================================
- * Inputs.ino - Input Polling, ADC Reads, and Button Edge Detection
+ * Inputs.ino - Stick, buttons, and holding UP or DOWN
  * ==============================================================================
+ * Call readInputs() once per pass. Then use:
+ *   menuButton.pressed   true for one pass, at the moment MENU is pushed
+ *   upButton.down        true for as long as UP is held
  */
+Button menuButton, selectButton, stickButton, upButton, downButton;
+int stickThrottle = STICK_CENTER_DEFAULT;
+int stickSteer    = STICK_CENTER_DEFAULT;
+
+// Button contacts bounce: they open and close for a few milliseconds when pushed
+// or released. A push counts at once. A release counts only after the contact has
+// stayed open for BUTTON_RELEASE_MS, so one push is never counted twice.
+static void updateButton(Button &b, int pin) {
+  bool contact = (digitalRead(pin) == LOW);   // LOW = pushed (internal pull-up)
+  b.pressed = false;
+
+  if (contact) {
+    b.pressed = !b.down;
+    b.down    = true;
+    b.opening = false;
+  } else if (b.down) {
+    if (!b.opening) {
+      b.opening   = true;
+      b.openSince = millis();
+    } else if (millis() - b.openSince >= BUTTON_RELEASE_MS) {
+      b.down = false;
+    }
+  }
+}
 
 void readInputs() {
-  // Read raw stick axes (12-bit ADC, 0-4095)
-  stickThrottle = analogRead(JOYSTICK_THROTTLE_PIN);   // forward/back
-  stickSteer    = analogRead(JOYSTICK_STEER_PIN);      // left/right
+  stickThrottle = analogRead(JOYSTICK_THROTTLE_PIN);   // 12-bit ADC, 0-4095
+  stickSteer    = analogRead(JOYSTICK_STEER_PIN);
 
-  // Read action buttons (active LOW with internal pull-ups)
-  UpButton = (digitalRead(UP_BUTTON_PIN) == LOW);
-  DownButton = (digitalRead(DOWN_BUTTON_PIN) == LOW);
-  SpinButton = (digitalRead(SPIN_BUTTON_PIN) == LOW);
+  updateButton(menuButton,   MENU_BUTTON_PIN);
+  updateButton(selectButton, SELECT_BUTTON_PIN);
+  updateButton(stickButton,  SPIN_BUTTON_PIN);
+  updateButton(upButton,     UP_BUTTON_PIN);
+  updateButton(downButton,   DOWN_BUTTON_PIN);
+}
 
-  // --- Menu Button Press-Edge Detection (C-11 Fix) ---
-  static bool lastMenuRawState = HIGH;
-  bool currentMenuRawState = digitalRead(MENU_BUTTON_PIN);
+bool anyButtonPressed() {
+  return menuButton.pressed || selectButton.pressed || stickButton.pressed ||
+         upButton.pressed || downButton.pressed;
+}
 
-  MenuButtonTriggered = false;
-  if (currentMenuRawState == LOW && lastMenuRawState == HIGH) {
-    static unsigned long lastMenuPressTime = 0;
-    if (millis() - lastMenuPressTime > 200) {
-      lastMenuPressTime = millis();
-      MenuButtonTriggered = true;
-    }
+static unsigned long holdStart = 0;
+
+// For the menu: +1 = one step UP, -1 = one step DOWN, 0 = nothing to do.
+// One step per push. Holding the button repeats after HOLD_DELAY_MS.
+int readUpDown() {
+  static int lastDirection = 0;
+  static unsigned long lastStep = 0;
+  unsigned long now = millis();
+
+  int direction = (int)upButton.down - (int)downButton.down;
+  if (direction != lastDirection) {           // newly pushed, or let go
+    lastDirection = direction;
+    holdStart = lastStep = now;
+    return direction;
   }
-  lastMenuRawState = currentMenuRawState;
+  if (direction == 0 || now - holdStart < HOLD_DELAY_MS || now - lastStep < HOLD_REPEAT_MS) return 0;
+  lastStep = now;
+  return direction;
+}
 
-  // --- Select Button Press-Edge Detection ---
-  static bool lastSelectRawState = HIGH;
-  bool currentSelectRawState = digitalRead(SELECT_BUTTON_PIN);
-
-  SelectButtonTriggered = false;
-  if (currentSelectRawState == LOW && lastSelectRawState == HIGH) {
-    static unsigned long lastSelectPressTime = 0;
-    if (millis() - lastSelectPressTime > 200) {
-      lastSelectPressTime = millis();
-      SelectButtonTriggered = true;
-    }
-  }
-  lastSelectRawState = currentSelectRawState;
+// True once UP or DOWN has been held long enough for big steps
+bool heldLong() {
+  return (upButton.down || downButton.down) && millis() - holdStart > HOLD_FAST_MS;
 }

@@ -1,58 +1,75 @@
 // ==============================================================================
 // storage.ino - Everything that reads or writes the ESP32's flash (NVS)
 // ==============================================================================
-// Two kinds of data are saved under the name "rc-config":
-//   set_0 ... set_18   the menu settings (by position, see SettingId in ConfigData.h)
-//   mac                the paired car's MAC address
+// Saved under the name "rc-config":
+//   set_0, set_1, ...  the settings. The number is the SettingId in Settings.h.
+//   set_ver            which settings upgrade has been done (see upgradeSettings)
+//   mac                the paired car's MAC address, as text
 
-// Load all menu settings into currentSettings[] (factory default if never saved)
-void loadSettings() {
-  preferences.begin("rc-config", false);
-  for (int i = 0; i < MENU_ITEMS; i++) {
-    char key[10];
-    snprintf(key, sizeof(key), "set_%d", i);
-    int v = preferences.getInt(key, defaultSettings[i]);
-    if (v < Menu[i].min || v > Menu[i].max) v = defaultSettings[i];  // out of range: use the default
-    currentSettings[i] = v;
-  }
-  preferences.end();
+const int SETTINGS_VERSION = 2;
+
+static void settingKey(int id, char* key, size_t len) {
+  snprintf(key, len, "set_%d", id);
 }
 
-// Save currentSettings[] to flash
+// Changes values saved by older firmware, once, so they still mean the same thing
+static void upgradeSettings(int savedVersion) {
+  if (savedVersion < 2) {
+    // Rev trim used to work the wrong way round, so flip a value that was tuned with it
+    currentSettings[SET_REVERSE_TRIM] = -currentSettings[SET_REVERSE_TRIM];
+    // Accel rate's default went from 50% to 90%. Move controllers still on the old default.
+    if (currentSettings[SET_ACCEL_RATE] == 50) currentSettings[SET_ACCEL_RATE] = 90;
+  }
+}
+
+// Load all settings into currentSettings[] (factory default if never saved or out of range)
+void loadSettings() {
+  preferences.begin("rc-config", false);
+  for (const Setting &s : settingsTable) {
+    currentSettings[s.id] = s.factory;
+    if (s.kind == KIND_ACTION) continue;
+    char key[12];
+    settingKey(s.id, key, sizeof(key));
+    int value = preferences.getInt(key, s.factory);
+    if (value >= s.min && value <= s.max) currentSettings[s.id] = value;
+  }
+  int savedVersion = preferences.getInt("set_ver", 1);
+  preferences.end();
+
+  if (savedVersion < SETTINGS_VERSION) {
+    upgradeSettings(savedVersion);
+    saveSettings();
+  }
+}
+
+// Save currentSettings[] to flash (values that did not change are not rewritten)
 void saveSettings() {
   preferences.begin("rc-config", false);
-  for (int i = 0; i < MENU_ITEMS; i++) {
-    char key[10];
-    snprintf(key, sizeof(key), "set_%d", i);
-    preferences.putInt(key, currentSettings[i]);
+  for (const Setting &s : settingsTable) {
+    if (s.kind == KIND_ACTION) continue;
+    char key[12];
+    settingKey(s.id, key, sizeof(key));
+    preferences.putInt(key, currentSettings[s.id]);
   }
+  preferences.putInt("set_ver", SETTINGS_VERSION);
   preferences.end();
-#if DEBUG_SERIAL_OUTPUT
-  Serial.println("Settings saved to NVS successfully.");
-#endif
 }
 
 // Read the paired car's MAC into macOut (6 bytes). Returns false if none is saved.
 bool readStoredMac(uint8_t* macOut) {
-  preferences.begin("rc-config", true); // Open read-only
-  String macStr = preferences.getString("mac", "");
+  preferences.begin("rc-config", true); // read-only
+  String text = preferences.getString("mac", "");
   preferences.end();
-
-  if (macStr.length() == 17) {
-    sscanf(macStr.c_str(), "%hhx:%hhx:%hhx:%hhx:%hhx:%hhx",
-           &macOut[0], &macOut[1], &macOut[2], &macOut[3], &macOut[4], &macOut[5]);
-    return true;
-  }
-  return false;
+  return sscanf(text.c_str(), "%hhx:%hhx:%hhx:%hhx:%hhx:%hhx",
+                &macOut[0], &macOut[1], &macOut[2], &macOut[3], &macOut[4], &macOut[5]) == 6;
 }
 
 // Save the paired car's MAC (6 bytes)
 void writeStoredMac(const uint8_t* macIn) {
-  char macStr[18];
-  snprintf(macStr, sizeof(macStr), "%02x:%02x:%02x:%02x:%02x:%02x",
+  char text[18];
+  snprintf(text, sizeof(text), "%02x:%02x:%02x:%02x:%02x:%02x",
            macIn[0], macIn[1], macIn[2], macIn[3], macIn[4], macIn[5]);
-
-  preferences.begin("rc-config", false); // Open read-write
-  preferences.putString("mac", macStr);
+  preferences.begin("rc-config", false);
+  preferences.putString("mac", text);
   preferences.end();
 }
