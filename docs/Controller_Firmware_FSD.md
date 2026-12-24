@@ -54,6 +54,7 @@ All pin numbers live in `HardwareConfig.h`. V1 is the only board. The file expla
 | `setupBindingMode.ino`, `loopBindingMode.ino` | Pairing handshake |
 | `storage.ino` | All flash reads and writes (settings, settings upgrade, car MAC) |
 | `Menu.ino`, `MenuActions.ino` | Menu navigation; what SELECT does |
+| `PowerSave.ino` | Warning for the controller's own battery, screen dimming, sleep |
 | `Screens.ino` | Every OLED screen |
 | `TestRoutine.ino` | Trim test |
 | `Sounds.ino`, `songs2.h` | Beeps, RTTTL player, 94 tunes |
@@ -87,7 +88,8 @@ The link counts as up only while telemetry from the paired car keeps arriving (w
 3. Set the buzzer pin as output and the five button pins as inputs with pull-ups.
 4. Load the saved settings from flash. One never saved, or outside its range, gets its factory default. Settings saved by older firmware are converted once (Section 11).
 5. MENU held, or "Pair a car" chosen before the restart: Pairing Mode.
-6. Otherwise play the startup tune if set (any button skips it), run the stick calibration if it was never done, then Normal setup.
+6. After a brownout restart: show `Low battery` / Charge the remote for 2.5 s.
+7. Otherwise play the startup tune if set (any button skips it; no tune after a brownout or sleep), run the stick calibration if it was never done, then Normal setup.
 
 ### 6.2 Normal setup
 
@@ -98,12 +100,12 @@ The link counts as up only while telemetry from the paired car keeps arriving (w
 
 ### 6.3 Normal loop
 
-1. Read inputs.
+1. Read inputs. Check the controller's own battery, dimming and sleep (6.6).
 2. **Link status:** up if telemetry arrived in the last 650 ms. Two rising notes when it comes up, two falling notes when it is lost.
 3. **Menu open:** run only the menu, and send "motors off, weapon off" every 50 ms. The car stays stopped and the link stays up.
 4. **Let-go check:** the car is kept stopped until the stick has been within 400 counts of center, with UP and the stick button released. This is asked at power-on, after the menu, and after more than 2 s without a link. A shorter dropout does not ask.
 5. **Not linked:** a 1000 Hz, 100 ms beep every 10 s. The screen shows, in this order of priority: `NOT PAIRED` / No car / Press SEL to pair; `FIRMWARE` / Mismatch after a mismatched packet in the last 2.5 s; `NO REPLY` / Car on if the car's radio acknowledged a send in the last 500 ms; otherwise `NO SIGNAL` / Waiting. If no car is saved, nothing is sent, and SELECT starts pairing.
-6. **Linked:** the screen shows `CONNECTED`, the signal strength in dBm, four signal bars, a battery symbol, the car battery as x.x V, and the channel. Battery and signal are averaged. The screen is redrawn only on a change, at most once a second. Below 3.4 V it shows `LOW BATTERY` / Charge the car and beeps every 10 s, until the voltage is above 3.5 V. While the let-go check is waiting it shows Let go instead.
+6. **Linked:** the screen shows `CONNECTED`, the signal strength in dBm, four signal bars, a battery symbol, the car battery as x.x V, and the channel. Battery and signal are averaged. The screen is redrawn only on a change, at most once a second. Below 3.6 V it shows `LOW BATTERY` / Charge the car and beeps every 10 s, until the voltage is above 3.7 V. Readings below 2.5 V mean the car has no battery and give no warning. When the controller's own battery is low it shows `LOW BATTERY` / Charge the remote. While the let-go check is waiting it shows Let go instead.
 7. **Adaptive rate:** input counts as active when any motor value is not zero or UP or the stick button is held. Active sends every 20 ms, idle every 50 ms. This continues for 3 s after the car's last reply, because the car may still hear the controller; after that a packet goes out every 100 ms. On letting go, the stop packet is sent at once, or as soon as the radio is free.
 8. Wait 1 ms.
 
@@ -140,6 +142,12 @@ Every screen has a white header bar (title left, info right), a main area and a 
 - **Pair a car:** asks first, then restarts into Pairing Mode.
 - **Factory reset:** asks first, then restores all defaults and shows `Reset done` for 1.2 s. Pairing and stick calibration are kept.
 - **Trim test:** needs a linked car. SELECT saves, then drives forward for the set time, stops 1 s, reverses for the set time, then stops. Full stick at `Max speed`, through the acceleration limit, weapon off. MENU stops it early.
+
+### 6.6 Own battery, dimming and sleep
+
+**Own battery.** The board has no battery sense (HC-2). The joystick is supplied from the 3.3 V rail, and the ADC measures against its own fixed reference. When the cell gets too low for the regulator, the rail sinks and both resting axes read low by the same share. The warning comes on when both are at 80 to 95% of the calibrated center, within 2 points of each other and steady, for 8 s. 95% is a rail of about 3.1 V. It goes off above 97%. An uncalibrated stick gives no warning. This follows from the circuit and was tried in a simulation, not on a real controller.
+
+**Dimming and sleep.** A touch is any button held, or the stick more than 400 counts from center. After 1 minute without one, the screen goes to its lowest contrast. After 10 minutes the controller shows `Sleeping` for 4 s (a touch cancels), turns off the screen, buzzer and radio, and enters deep sleep. UP or DOWN wakes it through a normal start without the tune. The other buttons cannot, because only GPIO0 to GPIO5 can wake the chip. It does not sleep while a USB host is connected.
 
 ## 7. Settings
 
@@ -194,7 +202,7 @@ Listed in menu order. Code uses the names in the `SettingId` list (for example `
 | CR-03 | It shall drive on the channel from `getRadioChannel()` (1, 6 or 11) and pair on channel 1. |
 | CR-04 | It shall send drive packets every 20 ms while input is active, every 50 ms when idle, every 100 ms when the car has not replied for 3 s (only if a car is saved), and send a stop packet at once when input goes idle. It shall not queue drive packets. |
 | CR-05 | It shall treat the link as up only while telemetry from the paired car arrived within the last 650 ms. |
-| CR-06 | It shall show `CONNECTED` with signal strength (dBm and bars), channel and car battery (x.x V) when linked, `LOW BATTERY` below 3.4 V until above 3.5 V, `NOT PAIRED` when no car is saved, `FIRMWARE` / Mismatch after a mismatched packet, `NO REPLY` when the car's radio answers but the car does not, and `NO SIGNAL` otherwise. |
+| CR-06 | It shall show `CONNECTED` with signal strength (dBm and bars), channel and car battery (x.x V) when linked, `LOW BATTERY` when the car is below 3.6 V until above 3.7 V, or when its own battery is low, `NOT PAIRED` when no car is saved, `FIRMWARE` / Mismatch after a mismatched packet, `NO REPLY` when the car's radio answers but the car does not, and `NO SIGNAL` otherwise. |
 | CR-07 | It shall accept only current-protocol packets (exact size, `PROTOCOL_VERSION`), and telemetry only from the paired car. |
 | CR-08 | It shall compute motor and weapon values as in Section 8. |
 | CR-09 | It shall provide the 19-item menu with the button actions in Section 6.5 and save all settings to flash when an edit is confirmed. |
@@ -207,6 +215,7 @@ Listed in menu order. Code uses the names in the `SettingId` list (for example `
 | CR-16 | It shall keep the car stopped at power-on, after the menu and after more than 2 s without a link, until the stick has been let go. |
 | CR-17 | No wheel shall be commanded faster than `Max speed`. |
 | CR-18 | It shall ask for stick calibration at the first power-on, and keep the calibration on factory reset. |
+| CR-20 | It shall dim the screen after 1 minute without a touch and enter deep sleep after 10 minutes, unless a USB host is connected. UP or DOWN shall wake it. |
 | CR-19 | One push of a button shall count once, whatever the contact bounce. |
 
 ## 10. Key Parameters
@@ -222,7 +231,9 @@ All are named constants in `ConfigData.h`, except the pairing timings (top of `l
 | Mismatch shown for | 2.5 s after the last mismatched packet |
 | Protocol version | 3 |
 | Let-go check | within 400 counts of center; asked after 2 s without a link |
-| Low battery | on below 3.4 V, off above 3.5 V |
+| Low car battery | on below 3.6 V, off above 3.7 V, ignored below 2.5 V |
+| Low own battery | both stick axes at 80 to 95% of their calibrated center for 8 s; off above 97% |
+| Dim, sleep | after 1 minute, 10 minutes without a touch |
 | Stick full range | 1800 ADC counts from center |
 | Deadzone minimum | 20 ADC counts |
 | Jitter floor | 15 of 255 |

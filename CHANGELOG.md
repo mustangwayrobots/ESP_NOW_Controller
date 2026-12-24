@@ -3,6 +3,15 @@
 All notable changes to the controller firmware. Newest first.
 The car and the controller must run the same **protocol version**.
 
+## Not released yet: battery and power
+
+Update the car too, because both use the new low-battery level. Pairing and settings are kept.
+- **The controller warns about its own battery:** LOW BATTERY / Charge the remote. It has no wire to measure it, so it watches the resting stick, whose reading sinks when the battery is almost empty. This works only on a calibrated stick.
+- If the controller restarted because its battery was too low, it says so when it starts.
+- **LOW BATTERY for the car comes on below 3.6 V**, when about a tenth should be left. The car now sends a steadier voltage, so hard driving does not set it off.
+- No more false LOW BATTERY when the car runs from USB without a battery.
+- **A controller that was left on saves power:** the screen dims after 1 minute without a touch, and the controller goes to sleep after 10 minutes. Press UP or DOWN to wake it. It never sleeps while it is connected to a computer.
+
 ## 2026-12-24
 
 ### Protocol version 3 (update the car at the same time)
