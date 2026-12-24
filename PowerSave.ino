@@ -57,9 +57,12 @@ static void checkControllerBattery() {
   }
 }
 
+static bool anyButtonDown() {
+  return menuButton.down || selectButton.down || stickButton.down || upButton.down || downButton.down;
+}
+
 static bool touched() {
-  return menuButton.down || selectButton.down || stickButton.down || upButton.down || downButton.down ||
-         !stickAtRest();
+  return anyButtonDown() || !stickAtRest();
 }
 
 // Turns everything off. Pushing UP or DOWN starts the controller again from setup().
@@ -69,7 +72,11 @@ static void goToSleep() {
   unsigned long start = millis();
   while (millis() - start < SLEEP_NOTICE_MS) {
     waitingPass();
-    if (touched()) { screenInvalidate(); return; }   // somebody is here after all
+    if (touched()) {                            // somebody is here after all
+      while (anyButtonDown()) waitingPass();    // this push only wakes the screen
+      closeMenu();
+      return;
+    }
   }
 
   u8g2.setPowerSave(1);              // screen off

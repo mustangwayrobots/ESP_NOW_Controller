@@ -147,7 +147,7 @@ Every screen has a white header bar (title left, info right), a main area and a 
 
 **Own battery.** The board has no battery sense (HC-2). The joystick is supplied from the 3.3 V rail, and the ADC measures against its own fixed reference. When the cell gets too low for the regulator, the rail sinks and both resting axes read low by the same share. The warning comes on when both are at 80 to 95% of the calibrated center, within 2 points of each other and steady, for 8 s. 95% is a rail of about 3.1 V. It goes off above 97%. An uncalibrated stick gives no warning. This follows from the circuit and was tried in a simulation, not on a real controller.
 
-**Dimming and sleep.** A touch is any button held, or the stick more than 400 counts from center. After 1 minute without one, the screen goes to its lowest contrast. After 10 minutes the controller shows `Sleeping` for 4 s (a touch cancels), turns off the screen, buzzer and radio, and enters deep sleep. UP or DOWN wakes it through a normal start without the tune. The other buttons cannot, because only GPIO0 to GPIO5 can wake the chip. It does not sleep while a USB host is connected.
+**Dimming and sleep.** A touch is any button held, or the stick more than 400 counts from center. After 1 minute without one, the screen goes to its lowest contrast. After 10 minutes the controller shows `Sleeping` for 4 s (a touch cancels and closes the menu), turns off the screen, buzzer and radio, and enters deep sleep. UP or DOWN wakes it through a normal start without the tune. The other buttons cannot, because only GPIO0 to GPIO5 can wake the chip. It does not sleep while a USB host is connected.
 
 ## 7. Settings
 
