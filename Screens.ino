@@ -119,7 +119,7 @@ void drawDriving(const char* channelText, int batteryMv, bool batteryLow, bool r
   snprintf(signalText, sizeof(signalText), "%ddBm", constrain(signalDbm, -99, 0));
 
   static unsigned long lastDraw = 0;
-  char key[40], bodyKey[32];                           // the body is everything below the header
+  char key[48], bodyKey[32];                           // the body is everything below the header
   snprintf(bodyKey, sizeof(bodyKey), "drive|%s|%d|%d|%d|", channelText, tenths, batteryLow, remoteLow);
   snprintf(key, sizeof(key), "%s%s", bodyKey, signalText);
   if (strcmp(key, lastStatusKey) == 0) return;
