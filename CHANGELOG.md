@@ -6,7 +6,7 @@ The car and the controller must run the same **protocol version**.
 ## Not released yet: battery and power
 
 Update the car too, because both use the new low-battery level. Pairing and settings are kept.
-- **The controller warns about its own battery:** LOW BATTERY / Charge the remote. It has no wire to measure it, so it watches the resting stick, whose reading sinks when the battery is almost empty. This works only on a calibrated stick and on controllers with the 3.3 V regulator (HT7833). A controller with the 5 V mini booster gives no warning, so charge it regularly.
+- **The controller warns about its own battery:** LOW BATTERY / Charge the remote. It has no wire to measure it, so it watches the resting stick, whose reading sinks when the battery is almost empty. This works only on a calibrated stick and on V2 controllers. V1 gives no warning, because its booster hides the falling battery, so charge it regularly.
 - **The car no longer creeps by itself when the controller's battery is almost empty.** The controller corrects the stick for the sinking supply.
 - If the controller restarted because its battery was too low, it says so when it starts.
 - **LOW BATTERY for the car comes on below 3.6 V**, when about a tenth should be left. The car now sends a steadier voltage, so hard driving does not set it off.
@@ -14,6 +14,11 @@ Update the car too, because both use the new low-battery level. Pairing and sett
 - **A controller that was left on saves power:** the screen dims after 1 minute without a touch, and the controller goes to sleep after 10 minutes. Press UP or DOWN to wake it. It never sleeps while it is connected to a computer.
 
 ## 2026-12-24
+
+### V2 controllers
+- **V2 is back on the web flasher.** Pick V1 if your controller has a small booster board, and V2 if it has an HT7833 regulator (small, 3 legs) instead. Both use the same pins.
+- **V2 controllers pair and drive on battery.** V2's regulator cannot supply the radio at full power, so the car never heard it. Every controller now finds the strongest power that works, when pairing and each time it connects to the car. Controllers that can use full power still do.
+- The **Paired!** screen shows that power, for example 20 dBm.
 
 ### Protocol version 3 (update the car at the same time)
 The pairing is kept. Until both are updated, the controller shows **FIRMWARE / Mismatch** and the car does not drive.
@@ -44,7 +49,6 @@ The pairing is kept. Until both are updated, the controller shows **FIRMWARE / M
 - Tune 94 (90210) can be selected, and tune 1 (Abdelazer) has notes.
 
 ### Web flasher
-- V2 is no longer offered until it has been tested on a real board.
 - Clearer steps: which USB port to use, and what each board version looks like.
 - Old firmware files are removed from the site. Pull requests are compiled before they are merged.
 

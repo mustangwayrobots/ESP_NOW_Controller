@@ -6,7 +6,7 @@
 //      a fixed voltage of its own. When the battery is almost empty the supply sinks,
 //      and BOTH stick readings sink with it, by the same share. That share is also used
 //      to correct the readings, so the car does not creep.
-//      This works on a board with a 3.3 V regulator (HT7833) behind the battery. On V1 a
+//      This works on V2, which has a 3.3 V regulator (HT7833) behind the battery. On V1 a
 //      5 V booster keeps the supply steady until the battery is empty, so the stick
 //      readings never sink: no warning, but no creeping either.
 //   2. A restart because the voltage dropped too low (a "brownout").

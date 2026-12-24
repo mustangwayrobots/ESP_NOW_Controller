@@ -20,9 +20,9 @@ This document describes what the handheld controller firmware does as of the Dec
 
 ## 3. Hardware Dependencies
 
-All pin numbers live in `HardwareConfig.h`. V1 is the only board. The file explains how to add another one, which must be tested on real hardware first, because the web flasher offers every board in the file. The board uses an SH1106 128×64 OLED (`OLED_SH1106_128X64`). `BOARD_DESCRIPTION` is shown on the web flasher.
+All pin numbers live in `HardwareConfig.h`. V1 (booster) and V2 (HT7833 regulator) use the same pins. The file explains how to add another board, which must be tested on real hardware first, because the web flasher offers every board in the file. Both use an SH1106 128×64 OLED (`OLED_SH1106_128X64`). `BOARD_DESCRIPTION` is shown on the web flasher.
 
-| Macro | Role | V1 (GPIO) |
+| Macro | Role | V1 and V2 (GPIO) |
 | --- | --- | --- |
 | `JOYSTICK_THROTTLE_PIN` | Forward/back stick axis (analog) | 3 |
 | `JOYSTICK_STEER_PIN` | Left/right stick axis (analog) | 4 |
@@ -49,7 +49,7 @@ All pin numbers live in `HardwareConfig.h`. V1 is the only board. The file expla
 | `Calibration.ino` | Stick calibration |
 | `MotorControl.ino` | Mixing, trim, acceleration limit, pin values, weapon value |
 | `SendData.ino` | Sends drive packets; keeps the car stopped during menus and messages |
-| `Radio.ino` | Starts ESP-NOW, adds peers, `getRadioChannel()` |
+| `Radio.ino` | Starts ESP-NOW, adds peers, `getRadioChannel()`, finds the transmit power (6.6) |
 | `setupNormalMode.ino`, `loopNormalMode.ino` | Radio callbacks, link status, let-go check, send rate, waiting and driving screens |
 | `setupBindingMode.ino`, `loopBindingMode.ino` | Pairing handshake |
 | `storage.ino` | All flash reads and writes (settings, settings upgrade, car MAC) |
@@ -94,13 +94,13 @@ The link counts as up only while telemetry from the paired car keeps arriving (w
 ### 6.2 Normal setup
 
 1. Read the car MAC from flash into RAM (`cachedCarMac`). `carPaired` is false if no MAC is saved.
-2. Station mode, 20 dBm, Wi-Fi sleep off, Long Range packets accepted, ESP-NOW on the channel from `getRadioChannel()` (restart the board if it fails). Add the car as a unicast peer.
-3. Send callback: clear `radioBusy`. On success, record the time.
+2. Station mode, Wi-Fi sleep off, Long Range packets accepted, ESP-NOW on the channel from `getRadioChannel()` (restart the board if it fails). Add the car as a unicast peer.
+3. Send callback (set in `startRadio()`): clear `radioBusy`. On success, record the time.
 4. Receive callback: ignore packets not from the paired car. Wrong size or version: record a mismatch time. Current telemetry: store the battery, the weaker of the two signal strengths (the car's and ours) and the time.
 
 ### 6.3 Normal loop
 
-1. Read inputs. Correct the stick for a sinking supply, check the controller's own battery, dimming and sleep (6.6).
+1. Read inputs. Correct the stick for a sinking supply, check the controller's own battery, dimming and sleep (6.7).
 2. **Link status:** up if telemetry arrived in the last 650 ms. Two rising notes when it comes up, two falling notes when it is lost.
 3. **Menu open:** run only the menu, and send "motors off, weapon off" every 50 ms. The car stays stopped and the link stays up.
 4. **Let-go check:** the car is kept stopped until the stick has been within 400 counts of center and steady for 0.3 s, with UP and the stick button released. This is asked at power-on, after the menu, and after more than 2 s without a link. A shorter dropout does not ask.
@@ -111,14 +111,14 @@ The link counts as up only while telemetry from the paired car keeps arriving (w
 
 ### 6.4 Pairing
 
-**Setup:** station mode, 20 dBm, ESP-NOW on channel 1, broadcast peer. The drive channel from `getRadioChannel()` is worked out once (`bindDriveChannel`). The receive callback ignores packets that are not the current protocol, keeps the sender MAC of the first acknowledgement that echoes that channel and raises a flag. Flash writes are done in the loop, not the callback.
+**Setup:** station mode, ESP-NOW on channel 1, broadcast peer. The drive channel from `getRadioChannel()` is worked out once (`bindDriveChannel`). The receive callback ignores packets that are not the current protocol, keeps the sender MAC of the first acknowledgement that echoes that channel and raises a flag. Flash writes are done in the loop, not the callback.
 
 **Loop:**
 
 1. While MENU is still held from power-up: `PAIRING` / Release / Let go of MENU. The 60 s window starts on release.
-2. Searching: shows `Searching` with a countdown and two alternating hints, and broadcasts a bind request every 200 ms. MENU cancels.
+2. Searching: shows `Searching` with a countdown and two alternating hints, and broadcasts a bind request every 200 ms, each at the next transmit power (6.6). MENU cancels.
 3. No answer in 60 s: shows `No car found`, then `Same firmware?`, then restarts. The old pairing stays saved.
-4. Car answers: saves its MAC (only if it is a different car), adds it as a peer and shows `Paired!` with the last two MAC bytes.
+4. Car answers: saves its MAC (only if it is a different car), adds it as a peer, finds the transmit power (6.6) and shows `Paired!` with the last two MAC bytes and that power.
 5. Sends a bind confirmation to the car every 100 ms for 1.5 s, waits 0.5 s and restarts into Normal Mode.
 
 ### 6.5 Settings menu and screens
@@ -143,7 +143,16 @@ Every screen has a white header bar (title left, info right), a main area and a 
 - **Factory reset:** asks first, then restores all defaults and shows `Reset done` for 1.2 s. Pairing and stick calibration are kept.
 - **Trim test:** needs a linked car. SELECT saves, then drives forward for the set time, stops 1 s, reverses for the set time, then stops. Full stick at `Max speed`, through the acceleration limit, weapon off. MENU stops it early.
 
-### 6.6 Own battery, dimming and sleep
+### 6.6 Transmit power
+
+A packet at full power is a burst of current that not every power supply can deliver. On a V2 controller running from its battery, packets at 20 dBm never reached the car, while the same controller paired on USB power (tested Dec 24, 2026). So the controller finds its own power: 20, 15, 11 or 8.5 dBm.
+
+- **No car heard** (searching to pair, or no reply for 3 s): packets take turns at the four powers. While searching to pair, each request uses the next power. While driving, each power is used for two packets, one normal and one Long Range.
+- **Car heard again:** `findRadioPower()` starts at 20 dBm and sends 10 packets the car ignores. The car's radio acknowledges the ones it hears. 8 or more: this power is used. Otherwise it tries the next power, which wins only if it is heard at least 3 times more. The car is stopped during the test, because the link was down for more than 2 s.
+
+Nothing is saved, so every start and every new link tests again. A controller that can use full power always gets it back.
+
+### 6.7 Own battery, dimming and sleep
 
 **Own battery.** The board has no battery sense (HC-2). The joystick is supplied from the 3.3 V rail, and the ADC measures against its own fixed reference. When the cell gets too low for the regulator, the rail sinks and both resting axes read low by the same share. The firmware keeps an estimate of that share, 80 to 100% of the calibrated center. It learns only from a steady stick with both axes within 3 points of each other.
 
@@ -153,7 +162,7 @@ Every screen has a white header bar (title left, info right), a main area and a 
 
 An uncalibrated stick gets no correction and no warning.
 
-This works on boards with the HT7833 regulator (hardware schematics 2 and 3). On schematic 1 a booster feeds 5 V to the module, whose own regulator then holds 3.3 V until the cell is empty. The estimate stays at 100% there: no creep, but also no warning. This follows from the circuits and was tried in a simulation, not on a real controller.
+This works on V2, where the HT7833 makes the 3.3 V. On V1 a booster feeds 5 V to the module, whose own regulator then holds 3.3 V until the cell is empty. The estimate stays at 100% there: no creep, but also no warning. This follows from the circuits and was tried in a simulation, not on a real controller.
 
 **Dimming and sleep.** A touch is any button held, or the stick more than 400 counts from center. After 1 minute without one, the screen goes to its lowest contrast. After 10 minutes the controller shows `Sleeping` for 4 s (a touch cancels and closes the menu), turns off the screen, buzzer and radio, and enters deep sleep. UP or DOWN wakes it through a normal start without the tune. The other buttons cannot, because only GPIO0 to GPIO5 can wake the chip. It does not sleep while a USB host is connected.
 
@@ -251,7 +260,7 @@ All are named constants in `ConfigData.h`, except the pairing timings (top of `l
 | Button release, hold delay, repeat, fast steps | 30 ms, 400 ms, 150 ms, after 1.5 s |
 | Driving screen redraw | at most every 500 ms |
 | Waiting beep | 1000 Hz, 100 ms every 10 s |
-| TX power, CPU, I2C | 20 dBm, 80 MHz, 400 kHz |
+| TX power, CPU, I2C | the strongest of 20, 15, 11 and 8.5 dBm that works, 80 MHz, 400 kHz |
 
 ## 11. Storage
 
@@ -269,7 +278,8 @@ Severity is my estimate.
 
 | ID | Severity | Status | Observation |
 | --- | --- | --- | --- |
-| C-18 | High | Waiting for V2 board | **V2 pins are not verified.** V2 has been removed from `HardwareConfig.h` and the flasher until a board has been tested. The newest schematic moves the throttle to a pin that cannot read analog signals (HC-1). |
+| C-18 | High | Waiting for a test on a V2 controller | **V2 pins are not verified.** V2 uses the V1 pins, which match schematic 2. A controller built from schematic 3 has the throttle on a pin that cannot read analog signals (HC-1): there, forward and back do not work, and pressing the stick acts as the throttle. |
+| C-27 | Medium | Waiting for a test on a V2 controller | **Transmit power search (6.6).** Checked in a simulator only. Which power V2 can use on battery is not known yet. |
 | C-19 | Medium | Open, choose a fix | **Channel load can be uneven.** The channel comes from the controller MAC, so 15 pairs could land 8, 3 and 4 on channels 1, 6 and 11. Each pair at 50 Hz uses an estimated 5% of a channel (not measured). |
 | C-21 | Low | Accepted | **First car to answer wins** if two cars are pairing at once. |
 | C-16 | Low | Accepted | **Trim test runs at full `Max speed`.** MENU stops it. |
@@ -278,5 +288,5 @@ Severity is my estimate.
 ## 13. Open Questions
 
 1. **C-19 fix.** Choose between a channel set in the menu and an automatic quietest-channel pick at pairing. Both need a car firmware change.
-2. **V2 pins.** Confirm the V2 pin list once the board arrives (C-18).
+2. **V2 pins.** Confirm on a V2 controller that the stick, its press button and all four buttons work (C-18).
 3. **Weapon.** Details deferred to next year.
