@@ -6,7 +6,8 @@ The car and the controller must run the same **protocol version**.
 ## Not released yet: battery and power
 
 Update the car too, because both use the new low-battery level. Pairing and settings are kept.
-- **The controller warns about its own battery:** LOW BATTERY / Charge the remote. It has no wire to measure it, so it watches the resting stick, whose reading sinks when the battery is almost empty. This works only on a calibrated stick.
+- **The controller warns about its own battery:** LOW BATTERY / Charge the remote. It has no wire to measure it, so it watches the resting stick, whose reading sinks when the battery is almost empty. This works only on a calibrated stick and on controllers with the 3.3 V regulator (HT7833). A controller with the 5 V mini booster gives no warning, so charge it regularly.
+- **The car no longer creeps by itself when the controller's battery is almost empty.** The controller corrects the stick for the sinking supply.
 - If the controller restarted because its battery was too low, it says so when it starts.
 - **LOW BATTERY for the car comes on below 3.6 V**, when about a tenth should be left. The car now sends a steadier voltage, so hard driving does not set it off.
 - No more false LOW BATTERY when the car runs from USB without a battery.

@@ -100,10 +100,10 @@ The link counts as up only while telemetry from the paired car keeps arriving (w
 
 ### 6.3 Normal loop
 
-1. Read inputs. Check the controller's own battery, dimming and sleep (6.6).
+1. Read inputs. Correct the stick for a sinking supply, check the controller's own battery, dimming and sleep (6.6).
 2. **Link status:** up if telemetry arrived in the last 650 ms. Two rising notes when it comes up, two falling notes when it is lost.
 3. **Menu open:** run only the menu, and send "motors off, weapon off" every 50 ms. The car stays stopped and the link stays up.
-4. **Let-go check:** the car is kept stopped until the stick has been within 400 counts of center, with UP and the stick button released. This is asked at power-on, after the menu, and after more than 2 s without a link. A shorter dropout does not ask.
+4. **Let-go check:** the car is kept stopped until the stick has been within 400 counts of center and steady for 0.3 s, with UP and the stick button released. This is asked at power-on, after the menu, and after more than 2 s without a link. A shorter dropout does not ask.
 5. **Not linked:** a 1000 Hz, 100 ms beep every 10 s. The screen shows, in this order of priority: `NOT PAIRED` / No car / Press SEL to pair; `FIRMWARE` / Mismatch after a mismatched packet in the last 2.5 s; `NO REPLY` / Car on if the car's radio acknowledged a send in the last 500 ms; otherwise `NO SIGNAL` / Waiting. If no car is saved, nothing is sent, and SELECT starts pairing.
 6. **Linked:** the screen shows `CONNECTED`, the signal strength in dBm, four signal bars, a battery symbol, the car battery as x.x V, and the channel. Battery and signal are averaged. The screen is redrawn only on a change, at most once a second. Below 3.6 V it shows `LOW BATTERY` / Charge the car and beeps every 10 s, until the voltage is above 3.7 V. Readings below 2.5 V mean the car has no battery and give no warning. When the controller's own battery is low it shows `LOW BATTERY` / Charge the remote. While the let-go check is waiting it shows Let go instead.
 7. **Adaptive rate:** input counts as active when any motor value is not zero or UP or the stick button is held. Active sends every 20 ms, idle every 50 ms. This continues for 3 s after the car's last reply, because the car may still hear the controller; after that a packet goes out every 100 ms. On letting go, the stop packet is sent at once, or as soon as the radio is free.
@@ -145,7 +145,15 @@ Every screen has a white header bar (title left, info right), a main area and a 
 
 ### 6.6 Own battery, dimming and sleep
 
-**Own battery.** The board has no battery sense (HC-2). The joystick is supplied from the 3.3 V rail, and the ADC measures against its own fixed reference. When the cell gets too low for the regulator, the rail sinks and both resting axes read low by the same share. The warning comes on when both are at 80 to 95% of the calibrated center, within 2 points of each other and steady, for 8 s. 95% is a rail of about 3.1 V. It goes off above 97%. An uncalibrated stick gives no warning. This follows from the circuit and was tried in a simulation, not on a real controller.
+**Own battery.** The board has no battery sense (HC-2). The joystick is supplied from the 3.3 V rail, and the ADC measures against its own fixed reference. When the cell gets too low for the regulator, the rail sinks and both resting axes read low by the same share. The firmware keeps an estimate of that share, 80 to 100% of the calibrated center. It learns only from a steady stick with both axes within 3 points of each other.
+
+- **Correction:** every stick reading is divided by the estimate, so the car does not creep when the rail sinks.
+- **Speed:** while the car may move, the estimate falls at most 0.2% and rises at most 1% per second, so a stick held a little to one corner is not mistaken for an empty cell. While the car is kept stopped it settles in under a second. The let-go check waits for that.
+- **Warning:** on when the estimate has been below 95% for 8 s (a rail of about 3.1 V), off after 8 s above 97%.
+
+An uncalibrated stick gets no correction and no warning.
+
+This works on boards with the HT7833 regulator (hardware schematics 2 and 3). On schematic 1 a booster feeds 5 V to the module, whose own regulator then holds 3.3 V until the cell is empty. The estimate stays at 100% there: no creep, but also no warning. This follows from the circuits and was tried in a simulation, not on a real controller.
 
 **Dimming and sleep.** A touch is any button held, or the stick more than 400 counts from center. After 1 minute without one, the screen goes to its lowest contrast. After 10 minutes the controller shows `Sleeping` for 4 s (a touch cancels and closes the menu), turns off the screen, buzzer and radio, and enters deep sleep. UP or DOWN wakes it through a normal start without the tune. The other buttons cannot, because only GPIO0 to GPIO5 can wake the chip. It does not sleep while a USB host is connected.
 
@@ -232,7 +240,7 @@ All are named constants in `ConfigData.h`, except the pairing timings (top of `l
 | Protocol version | 3 |
 | Let-go check | within 400 counts of center; asked after 2 s without a link |
 | Low car battery | on below 3.6 V, off above 3.7 V, ignored below 2.5 V |
-| Low own battery | both stick axes at 80 to 95% of their calibrated center for 8 s; off above 97% |
+| Low own battery | estimated supply below 95% of the value at calibration for 8 s; off above 97% |
 | Dim, sleep | after 1 minute, 10 minutes without a touch |
 | Stick full range | 1800 ADC counts from center |
 | Deadzone minimum | 20 ADC counts |
