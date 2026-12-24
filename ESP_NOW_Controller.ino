@@ -66,6 +66,7 @@ void setup() {
   u8g2.setFlipMode(1);
   u8g2.setContrast(255);
 
+  bool quietStart = startedFromSleep();   // also frees the buzzer pin
   pinMode(PIEZO_PIN, OUTPUT);
   pinMode(MENU_BUTTON_PIN, INPUT_PULLUP);
   pinMode(SELECT_BUTTON_PIN, INPUT_PULLUP);
@@ -85,7 +86,8 @@ void setup() {
     return;
   }
 
-  playTune(currentSettings[SET_POWER_ON_TUNE]);   // any button skips it
+  if (startedFromBrownout()) quietStart = true;
+  if (!quietStart) playTune(currentSettings[SET_POWER_ON_TUNE]);   // any button skips it
   if (!stickIsCalibrated()) calibrateStick();     // first power-on
   setupNormalMode();
 }

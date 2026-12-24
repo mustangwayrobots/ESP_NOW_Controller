@@ -3,12 +3,14 @@
  * loopBindingMode.ino - Pairing with a car
  * ==============================================================================
  * 1. Send a bind request over and over until a car acknowledges it.
- * 2. Save that car, and find the strongest transmit power it hears (Radio.ino).
- * 3. Send it confirmations for a moment, then restart and drive.
+ * 2. Keep asking for 1 more second and choose the car with the strongest signal.
+ * 3. Save that car, and find the strongest transmit power it hears (Radio.ino).
+ * 4. Send it confirmations for a moment, then restart and drive.
  * If no car answers, or MENU is pressed, the old pairing stays saved.
  */
 const unsigned long BIND_TIMEOUT_MS   = 60000; // give up if no car answers (the car also waits 60 s)
 const unsigned long BIND_SEND_MS      = 200;   // bind request repeat
+const unsigned long COMPARE_MS        = 1000;  // after the first answer, wait this long for a closer car
 const unsigned long CONFIRM_SEND_MS   = 100;   // confirmation repeat
 const unsigned long CONFIRM_TIME_MS   = 1500;  // keep confirming this long, then restart
 
@@ -18,7 +20,7 @@ static void sendBindPacket(const uint8_t* mac, uint8_t type) {
   esp_now_send(mac, (uint8_t *)&packet, sizeof(packet));
 }
 
-// Runs once, right after the car answers
+// Runs once, right after the car is chosen
 static void saveCar() {
   uint8_t oldMac[6];
   bool sameCar = readStoredMac(oldMac) && memcmp(oldMac, bindingMac, 6) == 0;
@@ -37,6 +39,10 @@ static void searchForCar(unsigned long searchStart) {
   if (menuButton.pressed) {
     showStatus("PAIRING", "", "Cancelled", "Nothing was changed");
     delay(1000);
+    while (menuButton.down) {        // MENU still held at start-up would start pairing again
+      readInputs();
+      delay(10);
+    }
     ESP.restart();
   }
   if (elapsed > BIND_TIMEOUT_MS) {
@@ -100,7 +106,11 @@ void loopBindingMode() {
     searchStart = millis();
   }
 
-  if (carAnswered) confirmCar();
-  else             searchForCar(searchStart);
+  static unsigned long firstAnswer = 0;
+  if (carAnswered && firstAnswer == 0) firstAnswer = millis();
+  if (firstAnswer != 0 && millis() - firstAnswer >= COMPARE_MS) carChosen = true;
+
+  if (carChosen) confirmCar();
+  else           searchForCar(searchStart);
   delay(10);
 }

@@ -32,8 +32,13 @@ static void updateButton(Button &b, int pin) {
 }
 
 void readInputs() {
-  stickThrottle = analogRead(JOYSTICK_THROTTLE_PIN);   // 12-bit ADC, 0-4095
-  stickSteer    = analogRead(JOYSTICK_STEER_PIN);
+  int sumThrottle = 0, sumSteer = 0;
+  for (int i = 0; i < STICK_SAMPLES; i++) {
+    sumThrottle += analogRead(JOYSTICK_THROTTLE_PIN);   // 12-bit ADC, 0-4095
+    sumSteer    += analogRead(JOYSTICK_STEER_PIN);
+  }
+  stickThrottle = sumThrottle / STICK_SAMPLES;
+  stickSteer    = sumSteer / STICK_SAMPLES;
 
   updateButton(menuButton,   MENU_BUTTON_PIN);
   updateButton(selectButton, SELECT_BUTTON_PIN);
@@ -48,6 +53,12 @@ bool anyButtonPressed() {
 }
 
 static unsigned long holdStart = 0;
+static bool ignoreHeld = false;
+
+// The next readUpDown() calls do nothing until UP and DOWN have both been let go
+void ignoreHeldUpDown() {
+  ignoreHeld = true;
+}
 
 // For the menu: +1 = one step UP, -1 = one step DOWN, 0 = nothing to do.
 // One step per push. Holding the button repeats after HOLD_DELAY_MS.
@@ -57,6 +68,8 @@ int readUpDown() {
   unsigned long now = millis();
 
   int direction = (int)upButton.down - (int)downButton.down;
+  if (ignoreHeld && (upButton.down || downButton.down)) return 0;
+  ignoreHeld = false;
   if (direction != lastDirection) {           // newly pushed, or let go
     lastDirection = direction;
     holdStart = lastStep = now;

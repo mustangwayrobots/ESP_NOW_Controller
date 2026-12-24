@@ -18,8 +18,10 @@
 // ------------------------------------------------------------------------------
 // Stick and motors
 const int  STICK_FULL_RANGE         = 1800;  // ADC counts from stick center to full push
+const int  STICK_EDGE_MARGIN        = 50;    // full stick counts this far before the end of the ADC's range
 const int  DEADZONE_MIN             = 20;    // smallest deadzone allowed (matches the menu minimum)
-const int  MOTOR_MIN_PWM            = 15;    // motor commands smaller than this are sent as 0
+const int  MOTOR_MIN_SPEED          = 3;     // speeds (0-255) smaller than this are sent as 0
+const int  STICK_SAMPLES            = 4;     // stick readings to average each time, against noise
 const int  ACCEL_FULL_RAMP_MS       = 1000;  // stop-to-full-speed time when Accel rate is 0% (100% = no limit)
 const int  ACCEL_MAX_DT_MS          = 50;    // longest time step the ramp will use (so the first packet after a pause still starts gently)
 const int  STICK_REST_ZONE          = 400;   // "you let go of the stick" = within this many counts of center
@@ -33,11 +35,14 @@ const unsigned long KEEP_SENDING_MS          = 3000;  // after the last reply, k
 const unsigned long SEND_STUCK_MS            = 200;   // stop waiting for the radio to finish a packet after this long
 const unsigned long LINK_TIMEOUT_MS          = 650;   // no reply (telemetry) from the car for this long = not linked
 const unsigned long CAR_RADIO_TIMEOUT_MS     = 500;   // no radio-level ACK for this long = car is off or out of range
+const unsigned long NO_REPLY_AFTER_MS        = 1000;  // the car's radio must answer this long before we blame the car...
+const unsigned long REPLIED_LATELY_MS        = 10000; // ...and if the car itself replied this recently, it is only out of range
 const unsigned long MISMATCH_SHOW_MS         = 2500;  // show "firmware mismatch" this long after the last mismatched packet
 
-// Car battery (one LiPo cell, measured while driving)
-const int  BATTERY_LOW_MV           = 3400;  // warn below this...
-const int  BATTERY_OK_MV            = 3500;  // ...until it is back above this
+// Car battery (one LiPo cell). The car sends the voltage without the dips from driving.
+const int  BATTERY_LOW_MV           = 3600;  // warn below this: about a tenth is left...
+const int  BATTERY_OK_MV            = 3700;  // ...until it is back above this
+const int  BATTERY_PRESENT_MV       = 2500;  // below this the car has no battery (it runs from USB)
 
 // Buttons
 const unsigned long BUTTON_RELEASE_MS = 30;    // a button counts as released after this long without contact
@@ -74,11 +79,13 @@ extern int  stickSteer;                    // raw ADC reading, left/right stick
 extern volatile unsigned long lastSendAckTime;    // last time the car's radio acknowledged a send (0 = never)
 extern volatile unsigned long lastTelemetryTime;  // last time the car replied (0 = never)
 extern volatile unsigned long lastMismatchTime;   // last packet from our car in another protocol version (0 = never)
+extern volatile int carProtocol;                  // the protocol version of that packet
 extern volatile int carBatteryMv;                 // car battery from the last telemetry
 extern volatile int carSignalDbm;                 // signal strength in dBm, the weaker of the two directions
 extern volatile bool radioBusy;                   // the last packet is still being sent
 
 // setupBindingMode.ino (written by the radio callback)
 extern volatile bool carAnswered;          // a car has acknowledged our bind request
-extern uint8_t bindingMac[6];              // that car's MAC
+extern volatile bool carChosen;            // set by the loop: from now on bindingMac does not change
+extern uint8_t bindingMac[6];              // MAC of the car with the strongest signal so far
 extern uint8_t bindDriveChannel;           // drive channel offered to the car while pairing
