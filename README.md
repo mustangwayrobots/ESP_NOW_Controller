@@ -17,14 +17,19 @@ Developed for high school STEM and robotics education. It runs on an ESP32-C3 wi
 
 ![The controller's screens](docs/images/screens.png)
 
+**New here?** Follow [your first hour](https://github.com/mustangwayrobots/ESP_NOW_CAR#-start-here-your-first-hour) in the car's README. It covers charging, flashing, pairing and the first drive, for the car and the controller together. This page has the details of the controller.
+
+**Jump to:** [Flashing](#-firmware-installation--web-flashing) · [Pairing](#pairing) · [Buttons](#buttons) · [Drive straight](#if-the-car-does-not-drive-straight) · [Screens](#screens-when-not-connected) · [Change the code](#-change-the-code)
+
 ---
 
 ## ⚡ Firmware Installation & Web Flashing
 
-1. Connect the controller to your computer with a USB-C data cable. Use the port on the ESP32 board, not the one on the charger.
-2. Open the browser-based [Firmware Flasher Portal](https://mustangwayrobots.github.io/ESP_NOW_Controller/flash/) in Chrome or Edge.
-3. Click **Install Firmware** and pick the serial port. When asked **Erase device?**, leave the box unchecked. Your pairing and settings are kept.
-4. The car and the controller must run matching firmware (same protocol version). After updating one, update the other too.
+1. Switch the controller off. Connect it to your computer with a USB-C **data** cable. Use the port on the **ESP32 board**, not the one on the charger.
+2. Open the [Firmware Flasher](https://mustangwayrobots.github.io/ESP_NOW_Controller/flash/) in Chrome or Edge and follow its steps.
+3. When asked **Erase device**, leave the box **unchecked**. Your pairing and settings are kept.
+4. Unplug the cable, then switch the controller on. While the cable is in, the switch cannot turn it off.
+5. The car and the controller must run matching firmware (same protocol version). After updating one, update the other too.
 
 ### First power-on: calibrate the stick
 
@@ -32,7 +37,7 @@ A new controller shows **CALIBRATE**. Let go of the stick and press **SELECT**. 
 
 ### Pairing
 
-1. Hold the **bind button** on the car while switching it on, then let go. The car waits 60 seconds.
+1. Unplug the car's USB cable. Hold the **bind button** on the car while switching it on, then let go. The car waits 60 seconds.
 2. On the controller, open the menu and choose **Pair a car**. A controller that has never been paired shows **NOT PAIRED**: press **SELECT**. Holding **MENU** while switching the controller on also works.
 3. The controller shows **Paired!** and both restart.
 
@@ -72,12 +77,46 @@ The number next to the signal bars is the signal in dBm. Closer to zero is bette
 | **CONNECTED / Let go** | The stick is pushed. Let go of it once to start driving. If it stays, calibrate the stick. |
 | **No car found** (pairing) | Check that the car's LED was blinking very fast, and that both have the latest firmware. |
 
-### Building in Arduino IDE
+---
 
-* **Board:** MakerGO ESP32 C3 SuperMini · **Core:** esp32 3.3.12 (Boards Manager)
-* **Library:** U8g2 2.36.19 (Library Manager). A pinned copy is kept in `libraries/U8g2` for the GitHub build; Arduino IDE uses the one in your own libraries folder.
-* Open `ESP_NOW_Controller.ino`. V1 is the only board so far. `HardwareConfig.h` explains how to add one.
-* To add or change a menu setting, edit `Settings.h`. Everything about a setting is on one line there.
+## 💻 Change the code
+
+You cannot break anything for good. If your change does not work, the [flasher](https://mustangwayrobots.github.io/ESP_NOW_Controller/flash/) puts the club's firmware back.
+
+### Set up (once)
+
+1. Install [Arduino IDE](https://www.arduino.cc/en/software).
+2. Open **Tools > Board > Boards Manager**, search for `esp32`, and install **esp32 by Espressif Systems**, version **3.3.12**. If that version is not in the list, first paste this into **File > Preferences > Additional boards manager URLs**:
+   `https://espressif.github.io/arduino-esp32/package_esp32_index.json`
+3. Open **Tools > Manage Libraries**, search for `U8g2`, and install **U8g2 by oliver**, version **2.36.19**. It draws the screen.
+4. [Download the code](https://mustangwayrobots.github.io/ESP_NOW_Controller/flash/ESP_NOW_Controller.zip) and unzip it (on Windows: right-click, **Extract All**).
+5. Open the `ESP_NOW_Controller` folder and double-click `ESP_NOW_Controller.ino`. You should see all the files as tabs along the top.
+6. Choose **Tools > Board > esp32 > MakerGO ESP32 C3 SuperMini**.
+
+Did you use GitHub's own **Download ZIP** button? Then rename the folder from `ESP_NOW_Controller-main` to `ESP_NOW_Controller` first. If Arduino IDE offers to create a folder and move the file, say no: the other tabs would be left behind.
+
+### Your first change
+
+1. Open the `loopNormalMode.ino` tab and find `"Turn on the car"`.
+2. Put your own text between the quotes, such as your name. Up to 21 characters fit on the screen.
+3. Switch the controller off and plug the USB cable into the ESP32 board. Pick the port under **Tools > Port** and click **Upload** (the arrow).
+4. Leave the car off. A paired controller now shows your text on its **NO SIGNAL** screen.
+
+### Where to look
+
+| To change | Open |
+| :--- | :--- |
+| A menu setting: its limits, factory value or help text | `Settings.h`. Everything about a setting is on one line. |
+| How the stick drives the car | `MotorControl.ino` |
+| What the screens look like | `Screens.ino` |
+| When each screen is shown while driving | `loopNormalMode.ino` |
+| Beeps, and the startup tunes | `Sounds.ino` and `songs2.h` |
+| How pairing works | `loopBindingMode.ino` |
+| Pins, or adding a board | `HardwareConfig.h`. V1 is the only board so far, and the file explains how to add one. |
+
+A new **factory value** shows up only after **Factory reset** in the menu, because the controller keeps the settings it has already saved.
+
+The GitHub build uses its own copy of U8g2, in `libraries/U8g2`. Arduino IDE uses the one from step 3.
 
 ---
 
@@ -99,7 +138,7 @@ The number next to the signal bars is the signal in dBm. Closer to zero is bette
 | `*.ino`, `*.h` | The firmware (Arduino sketch). `Protocol.h` must match the car repo's copy exactly. |
 | `docs/` | Functional specifications and the screens picture |
 | `libraries/` | Pinned copies of the libraries the build needs (U8g2) |
-| `flash/` | Web flasher page (GitHub Pages) |
+| `flash/` | Web flasher page (GitHub Pages) and its "What next" list |
 | `.github/workflows/build.yml` | Compiles every pull request. On each push to `main`, also publishes the flasher |
 | `CHANGELOG.md` | What changed, by date |
 | `LICENSE` | MIT License |
