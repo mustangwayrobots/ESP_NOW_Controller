@@ -70,11 +70,11 @@ There is no battery sense circuit, so the controller cannot measure its own cell
 | --- | --- | --- | --- |
 | Down button | `DOWN_BUTTON_PIN` | GPIO0 | GPIO0 |
 | Up button | `UP_BUTTON_PIN` | GPIO1 | GPIO1 |
-| Joystick horizontal (analog) | `JOYSTICK_HORZ_PIN` | GPIO3 | **GPIO7** |
-| Joystick vertical (analog) | `JOYSTICK_VERT_PIN` | GPIO4 | GPIO4 |
-| Joystick press (Sel) | `SEL_BUTTON_PIN` | GPIO7 | **GPIO3** |
-| OLED SDA | set in `setup()` | GPIO5 | GPIO5 |
-| OLED SCL | set in `setup()` | GPIO6 | GPIO6 |
+| Joystick horizontal (analog) | `JOYSTICK_THROTTLE_PIN` | GPIO3 | **GPIO7** |
+| Joystick vertical (analog) | `JOYSTICK_STEER_PIN` | GPIO4 | GPIO4 |
+| Joystick press (Sel) | `SPIN_BUTTON_PIN` | GPIO7 | **GPIO3** |
+| OLED SDA | `OLED_SDA_PIN` | GPIO5 | GPIO5 |
+| OLED SCL | `OLED_SCL_PIN` | GPIO6 | GPIO6 |
 | Select button | `SELECT_BUTTON_PIN` | GPIO8 | GPIO8 |
 | Menu/Bind button | `MENU_BUTTON_PIN` | GPIO10 | GPIO10 |
 | Buzzer driver | `PIEZO_PIN` | GPIO20 | GPIO20 |
@@ -93,13 +93,12 @@ Severity is my estimate.
 | HC-4 | Medium | **Regulator part is unclear.** The symbol says HT7833 (3.3 V) but the part's manufacturer field says "78L05 TO92" (a 5 V part that cannot work from a 1S cell). Check the part actually fitted and its pin order. The same symbol is used on the car. |
 | HC-5 | Medium | **Charge current.** TP4056 modules usually default to 1 A, which is 2C for a 500 mAh cell. Check the module's programming resistor ("122" is about 1 A, "242" is about 500 mA). |
 | HC-6 | Low | **GPIO8 and GPIO20 are special pins.** GPIO8 (Select) is a boot strapping pin and may also be the module's LED pin. GPIO20 (buzzer) is the UART0 RX pin. Neither is a fault, but both matter if Serial or the LED are used. |
-| HC-7 | Low | **OLED type needs confirming.** The firmware drives a 128×32 SSD1306. A 1.3 inch OLED is often 128×64 and may use an SH1106 controller. |
+| HC-7 | Low | **Resolved: OLED type.** The firmware drives a 128×64 SH1106, and every screen is drawn for that size. |
 | HC-8 | Low | **Capacitor values are not in the project** (U6 and any decoupling). Check the LDO datasheet for required input and output capacitors. |
 
 ## 8. Open Questions
 
 1. Which schematic revision did you actually build (HC-1)?
-2. What is the exact OLED module and its controller chip (HC-7)?
-3. What is U6, and its value (HC-8)?
-4. TP4056 programming resistor marking (HC-5).
-5. Do you want battery sense on the next board revision (HC-2)?
+2. What is U6, and its value (HC-8)?
+3. TP4056 programming resistor marking (HC-5).
+4. Do you want battery sense on the next board revision (HC-2)?

@@ -16,16 +16,18 @@ Pushing to `main` makes GitHub Actions build every board version and publish the
 
 ## Rules
 - `Protocol.h` must stay byte-for-byte identical to `../ESP_NOW_CAR/Protocol.h`. If you change it, change both, bump the protocol version, and note it in both CHANGELOGs.
-- Pin numbers live only in `HardwareConfig.h`; software-wide settings and shared variables live in `ConfigData.h`. The board is chosen with the `#define HARDWARE_Vx` line at the top of `ESP_NOW_Controller.ino` (V1, V2). CI finds the boards by scanning `HardwareConfig.h`.
+- Pin numbers live only in `HardwareConfig.h`; the settings menu lives in `Settings.h`; tuning numbers and shared variables live in `ConfigData.h`. V1 is the only board: add V2 to `HardwareConfig.h` only after its pins are tested on a real board, because CI scans that file and offers every board to students.
+- Never reorder or remove a name in `SettingId` (`Settings.h`): settings are saved by that number. If a saved value changes meaning, raise `SETTINGS_VERSION` in `storage.ino` and convert it in `upgradeSettings()`.
+- Use `waitStopped()` instead of `delay()` for anything in Normal Mode that takes longer than a moment, so the car stays stopped and the link stays up.
 - Web flashing must not erase the saved pairing or settings: keep the separate-pieces flashing and `new_install_prompt_erase: true` in `.github/workflows/build.yml`.
 - `build.yml` and `flash/index.html` are shared, generic copies used by all Mustang Way Robots projects. Keep them identical across repos.
 - `libraries/U8g2` is a pinned copy (2.36.19) for CI. Don't read it unless asked; don't edit it.
-- Each menu item has a help page (`MenuHelp.ino`); keep them in step when adding or changing settings.
+- Each menu item has help text on its line in `Settings.h`. Text must fit: 21 characters per screen line, 4 lines for help.
 - Commit as hogfanboy (noreply), never a Gmail address. Don't push to `main` unless the user asks.
 
 ## Build (same toolchain as CI: esp32 core 3.3.12, board MakerGO ESP32 C3 SuperMini, U8g2 2.36.19)
 ```bash
 A="/c/Users/hogfa/AppData/Local/Programs/arduino-cli/arduino-cli.exe"   # not on PATH
-"$A" compile --fqbn esp32:esp32:makergo_c3_supermini --libraries ./libraries --build-property "compiler.cpp.extra_flags=-DHARDWARE_V2" --build-property "compiler.c.extra_flags=-DHARDWARE_V2" --build-path build/v2 .
+"$A" compile --fqbn esp32:esp32:makergo_c3_supermini --libraries ./libraries --build-property "compiler.cpp.extra_flags=-DHARDWARE_V1" --build-property "compiler.c.extra_flags=-DHARDWARE_V1" --build-path build/v1 .
 ```
 This PC has esp32 core 3.3.13 installed (CI pins 3.3.12); both compile. `build/` is git-ignored. The user uploads to boards from Arduino IDE or the web flasher.
