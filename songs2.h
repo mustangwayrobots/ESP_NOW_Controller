@@ -1,7 +1,11 @@
-const char *songs2[] =
+// Startup tunes in RTTTL format ("name:defaults:notes"), played by Sounds.ino.
+// Add new ones at the END: the chosen tune is saved by its position.
+#pragma once
+
+const char* const songs2[] =
 {
 "No Play:d=4,o=5,b=160:",
-"Abdelazer:d=4,o=5,b=160:",
+"Abdelazer:d=4,o=5,b=160:2d,2f,2a,d6,8e6,8f6,8g6,8f6,8e6,8d6,2c#6,a6,8d6,8f6,8a6,8f6,d6,2a6",
 "Adams Family:d=4,o=5,b=160:8c,f,8a,f,8c,b4,2g,8f,e,8g,e,8e4,a4,2f,",
 "Agadoo:d=4,o=5,b=125:8b,8g#,e,8e,8e,e,8e,8e,8e,8e,8d#,8e,f#,",
 "Amazing Grace:d=16,o=5,b=80:8c,2f,a,g,f,2a,",
@@ -74,7 +78,7 @@ const char *songs2[] =
 "Polkka:d=4,o=5,b=140:16d,16c#,16d,16e,16f,16e,16f,16f#,16g,16f#,16g,16a,16a#,16a,16g,16a#,",
 "Popeye:d=4,o=5,b=140:16g.,16f.,16g.,16p,32p,16c.,16p,32p,16c.,16p,32p,16e.,16d.,16c.,16d.,16e.,16f.,g",
 "Rudolph:d=16,o=6,b=100:32p,g#5,8a#5,g#5,8f5,8c#,8a#5,4g#.5,g#5,a#5,g#5,a#5,8g#5,8c#,2c",
-"Rule Britania:d=8,o=5,b=100: e.,e,f,4f,e,f.,16e,d.,16c,2b4,",
+"Rule Britania:d=8,o=5,b=100:e.,e,f,4f,e,f.,16e,d.,16c,2b4,",
 "Santa Clause is Coming Tonight:d=4,o=5,b=200:e,g,c,e,d,2f,d6,1c6.,p",
 "Scooby Doo:d=4,o=5,b=160:8e6,8e6,8d6,8d6,2c6,8d6,e6,2a,",
 "Smurfs:d=32,o=5,b=200:4c#6,16p,4f#6,p,16c#6,p,8d#6,p,8b,p,4g#,16p,4c#6,p,16a#,p,8f#,p,8a#,p,4g#,",
@@ -96,3 +100,5 @@ const char *songs2[] =
 "20th Century Fox:d=16,o=5,b=140:b,8p,b,b,2b,",
 "90210:d=4,o=5,b=140:8f,8a#,8c6,d.6,2d6,p,",
 };
+
+const int NUM_SONGS = sizeof(songs2) / sizeof(songs2[0]);
