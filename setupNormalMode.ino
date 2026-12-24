@@ -12,6 +12,7 @@
 volatile unsigned long lastSendAckTime   = 0;
 volatile unsigned long lastTelemetryTime = 0;
 volatile unsigned long lastMismatchTime  = 0;
+volatile int carProtocol = 0;
 volatile int carBatteryMv = 0;
 volatile int carSignalDbm = 0;
 volatile bool radioBusy = false;
@@ -35,6 +36,7 @@ void setupNormalMode() {
   esp_now_register_recv_cb([](const esp_now_recv_info_t *recv_info, const uint8_t *data, int len) {
     if (memcmp(recv_info->src_addr, cachedCarMac, 6) != 0) return;   // not our car
     if (!isCurrentProtocol(data, len)) {                             // our car, other firmware
+      carProtocol = len > 25 ? data[0] : 1;                          // version 1 (25 bytes) had no version byte
       lastMismatchTime = timeStamp();
       return;
     }

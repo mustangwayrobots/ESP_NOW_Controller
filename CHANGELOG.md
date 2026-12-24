@@ -5,6 +5,29 @@ The car and the controller must run the same **protocol version**.
 
 ## 2026-12-24
 
+### Battery and power
+
+Update the car too, because both use the new low-battery level. Pairing and settings are kept.
+- **The controller warns about its own battery:** LOW BATTERY / Charge the remote. It has no wire to measure it, so it watches the resting stick, whose reading sinks when the battery is almost empty. This works only on a calibrated stick and on V2 controllers. V1 gives no warning, because its booster hides the falling battery, so charge it regularly.
+- **The car no longer creeps by itself when the controller's battery is almost empty.** The controller corrects the stick for the sinking supply.
+- If the controller restarted because its battery was too low, it says so when it starts.
+- **LOW BATTERY for the car comes on below 3.6 V**, when about a tenth should be left. The car now sends a steadier voltage, so hard driving does not set it off.
+- No more false LOW BATTERY when the car runs from USB without a battery.
+- **A controller that was left on saves power:** the screen dims after 1 minute without a touch, and the controller goes to sleep after 10 minutes. Press UP or DOWN to wake it. It never sleeps while it is connected to a computer.
+
+### Finer stick control
+
+- **The car reacts to small stick movements.** New setting **Start power** (10%) gives the motors the push they need to start turning. Raise it until a tiny push makes the car creep.
+- **Turning on the spot starts much sooner** and needs less stick.
+- **Spinning follows the stick:** hold the stick button and push a little for a slow spin, all the way for a fast one. Before, the smallest movement was a full-speed spin.
+- **Full stick is full speed in every direction.** The controller could not see the last part of the stick's travel on one side, so reverse and one steering direction could stay below full.
+- Speed grows smoothly from the edge of the Deadzone. Deadzone is now 80 by default (was 20). Controllers still set to 20 move to 80 once.
+- The stick reading is averaged, so the wheels are steadier.
+- **Pushing the stick forward drives the car forward with both wheels on Normal.** Before, both had to be set to Rev. A controller that is already set up is converted once, so its car keeps driving the same way: Rev becomes Normal, and Normal becomes Rev.
+- **Motor A dir** and **Motor B dir** are now called **Left wheel** and **Right wheel**. That is what they always changed, also with Swap motors on.
+- A changing signal number no longer holds up the driving for as long (about 6 ms instead of 25 ms, once a second).
+- Works with the current car firmware. Pairing and settings are kept.
+
 ### V2 controllers
 - **V2 is back on the web flasher.** Pick V1 if your controller has a small booster board, and V2 if it has an HT7833 regulator (small, 3 legs) instead. Both use the same pins.
 - **V2 controllers pair and drive on battery.** V2's regulator cannot supply the radio at full power, so the car never heard it. Every controller now finds the strongest power that works, when pairing and each time it connects to the car. Controllers that can use full power still do.
@@ -16,6 +39,14 @@ The pairing is kept. Until both are updated, the controller shows **FIRMWARE / M
 - The radio really sends at full power. The old setting was rounded down to 18 dBm; it is now 20 dBm.
 - **Signal strength in dBm** next to the signal bars. Closer to zero is better: -50 is strong, -90 is weak. It shows the weaker direction, car to controller or controller to car.
 - **Less stutter at the edge of the range.** The controller keeps sending at full speed for 3 seconds when the car's replies stop, and it always sends the newest stick position instead of a queue of old ones.
+
+### Pairing and messages, second update
+- **Pairs with the car next to it.** When several cars are looking for a controller, as new cars do as soon as they are on, the one with the strongest signal wins. Before, it was whichever answered first.
+- **NO REPLY** no longer flashes when the car connects, or tells you to re-pair a car that is only out of range. At the edge of the range it now says **Move closer to it**.
+- The **Mismatch** screen says which one to update: **Update the car** or **Update this remote**.
+- **Trim test stops when the signal is lost.** Before, the car drove on by itself when the signal came back.
+- Holding MENU to cancel pairing no longer starts it again.
+- Opening the menu with UP held (weapon on) no longer scrolls the list.
 
 ### Driving
 - **Rev trim now works the right way round:** + slows the left wheel, - slows the right wheel, the same as Fwd trim. A Rev trim you already saved is flipped for you, so it keeps its meaning. Run the trim test again to check it.
@@ -45,6 +76,18 @@ The pairing is kept. Until both are updated, the controller shows **FIRMWARE / M
 ### For programmers
 - `Settings.h` holds each setting on one line. The build stops if a line is missing or listed twice.
 - Joined or renamed: `ConfigData.ino`, `MenuHelp.ino`, `displayMsg.ino`, `Beep.ino`, `playtune.ino` (now `Sounds.ino`) and `RadioChannel.ino` (now `Radio.ino`). New: `Calibration.ino`.
+
+### Web flasher, second update
+- **Works on more school networks.** The installer now comes from our own page instead of unpkg.com. If it cannot load, the page says so. Before, the Install button did nothing.
+- The install steps match every window you see, and the page points to **What next** when it is done: unplug, flash the other robot, pair.
+- **Having trouble?** lists the real error messages with a fix for each.
+- Installing ends about 10 seconds sooner, and always uses the newest build, never one the browser kept.
+- **Download the code (ZIP)** gives a folder that Arduino IDE opens right away.
+- The build time is shown in your own time zone.
+
+### README, second update
+- New **Change the code** guide: setting up Arduino IDE, a first change to try, and where to look.
+- Links to the new first-hour guide in the car's README.
 
 ## 2026-11-12
 

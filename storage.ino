@@ -6,19 +6,29 @@
 //   set_ver            which settings upgrade has been done (see upgradeSettings)
 //   mac                the paired car's MAC address, as text
 
-const int SETTINGS_VERSION = 2;
+const int SETTINGS_VERSION = 3;
 
 static void settingKey(int id, char* key, size_t len) {
   snprintf(key, len, "set_%d", id);
 }
 
 // Changes values saved by older firmware, once, so they still mean the same thing
-static void upgradeSettings(int savedVersion) {
+static void upgradeSettings(int savedVersion, bool hadSettings) {
   if (savedVersion < 2) {
     // Rev trim used to work the wrong way round, so flip a value that was tuned with it
     currentSettings[SET_REVERSE_TRIM] = -currentSettings[SET_REVERSE_TRIM];
     // Accel rate's default went from 50% to 90%. Move controllers still on the old default.
     if (currentSettings[SET_ACCEL_RATE] == 50) currentSettings[SET_ACCEL_RATE] = 90;
+  }
+  if (savedVersion < 3) {
+    // Deadzone's default went from 20 to 80, because small stick movements now move the car
+    if (currentSettings[SET_DEADZONE] == 20) currentSettings[SET_DEADZONE] = 80;
+    // "Normal" now drives the wheels the other way. Flip the saved choices, so a car that
+    // already drove the right way still does. A new controller has nothing to flip.
+    if (hadSettings) {
+      currentSettings[SET_MOTOR_A_DIR] = !currentSettings[SET_MOTOR_A_DIR];
+      currentSettings[SET_MOTOR_B_DIR] = !currentSettings[SET_MOTOR_B_DIR];
+    }
   }
 }
 
@@ -34,10 +44,13 @@ void loadSettings() {
     if (value >= s.min && value <= s.max) currentSettings[s.id] = value;
   }
   int savedVersion = preferences.getInt("set_ver", 1);
+  char dirKey[12];
+  settingKey(SET_MOTOR_A_DIR, dirKey, sizeof(dirKey));
+  bool hadSettings = preferences.isKey(dirKey);   // false on a brand new controller
   preferences.end();
 
   if (savedVersion < SETTINGS_VERSION) {
-    upgradeSettings(savedVersion);
+    upgradeSettings(savedVersion, hadSettings);
     saveSettings();
   }
 }

@@ -10,8 +10,18 @@ name: Compile and Deploy Firmware
 #                 HARDWARE_Vx in it = one build with no board flag.
 #                 An optional line inside a board's block tells students what it
 #                 looks like:  #define BOARD_DESCRIPTION "ESP32-C3 Zero, colour LED"
+#                 An optional photo, flash/boards/hardware_vX.jpg (or .png, .webp),
+#                 is shown next to that board's name.
+#   - next steps: flash/next-steps.json, optional. What students do after flashing.
 #   - libraries:  the repo's own libraries/ folder, if it has one. Each project
 #                 carries the libraries it needs; nothing is downloaded from elsewhere.
+#
+# The site also gets:
+#   - ESP Web Tools, the installer behind the Install button, in a fixed version.
+#     Our own copy keeps working where a school network blocks unpkg.com, and it
+#     cannot change by itself. To update it, change its version and SHA256 below.
+#   - <sketch>.zip, the code in a folder with the right name for Arduino IDE.
+#     (GitHub's own ZIP is named "...-main", and Arduino IDE cannot open that.)
 #
 # Pull requests are compiled too, so mistakes show up before they are merged.
 # Only main is published. The site holds just the flasher: old files are removed
@@ -24,6 +34,8 @@ name: Compile and Deploy Firmware
 # new_install_prompt_erase must stay true: ESP Web Tools then asks
 # "Erase device?" with the box unchecked. If it is false, ESP Web Tools
 # ALWAYS erases the whole chip (our firmware has no Improv Serial).
+# new_install_improv_wait_time 0 skips looking for Improv Serial, which would only
+# make students wait 10 seconds at the end of every install.
 # ===========================================================================
 
 on:
@@ -41,6 +53,8 @@ permissions:
 env:
   CORE_VERSION: "3.3.12"
   FQBN: "esp32:esp32:makergo_c3_supermini"
+  ESP_WEB_TOOLS_VERSION: "10.5.2"
+  ESP_WEB_TOOLS_SHA256: "35681b4f1910a95f51a592ad9701f059ff60d2902ad94df9e1ad7ee59ab6b7ca"
 
 jobs:
   build:
@@ -170,7 +184,8 @@ jobs:
               PART_NAME="${LOWER_HW}_$(echo "$FILE" | sed -E 's/^.*\.ino\.bin$/app.bin/; s/^.*\.ino\.//')"   # e.g. hardware_v2_bootloader.bin
               cp "$BUILD_DIR/$FILE" "./flash/$PART_NAME"
               echo "  $OFFSET  $PART_NAME"
-              PARTS_JSON=$(echo "$PARTS_JSON" | jq --arg p "$PART_NAME" --argjson o "$((OFFSET))" \
+              # ?v= makes the browser fetch this build, not one it kept from before
+              PARTS_JSON=$(echo "$PARTS_JSON" | jq --arg p "$PART_NAME?v=$COMMIT" --argjson o "$((OFFSET))" \
                 '. + [{path: $p, offset: $o}]')
             done < "$BUILD_DIR/flash_args"
             if [ "$(echo "$PARTS_JSON" | jq length)" -lt 2 ]; then
@@ -189,15 +204,27 @@ jobs:
                 version: $version,
                 home_assistant_domain: "esp_web_tools",
                 new_install_prompt_erase: true,
+                new_install_improv_wait_time: 0,
                 builds: [
                   { chipFamily: "ESP32-C3", parts: $parts }
                 ]
               }' > "./flash/$MANIFEST_NAME"
 
+            PHOTO=""
+            for EXT in jpg png webp; do
+              if [ -f "./flash/boards/$LOWER_HW.$EXT" ]; then PHOTO="boards/$LOWER_HW.$EXT"; break; fi
+            done
+
             BOARDS_JSON=$(echo "$BOARDS_JSON" | jq \
-              --arg id "$HW" --arg label "$LABEL" --arg manifest "$MANIFEST_NAME" --arg description "$DESCRIPTION" \
-              '. + [{id: $id, label: $label, description: $description, manifest: $manifest}]')
+              --arg id "$HW" --arg label "$LABEL" --arg manifest "$MANIFEST_NAME" --arg description "$DESCRIPTION" --arg photo "$PHOTO" \
+              '. + [{id: $id, label: $label, description: $description, photo: $photo, manifest: $manifest}]')
           done
+
+          # --- The code as a ZIP that Arduino IDE can open ---
+          SKETCH_NAME=$(basename "$(cd "$SKETCH_DIR" && pwd)")
+          ZIP_FILE="$PWD/flash/$SKETCH_NAME.zip"
+          (cd "$SKETCH_DIR" && git archive --format=zip --prefix="$SKETCH_NAME/" -o "$ZIP_FILE" HEAD \
+            -- . ':!flash' ':!docs' ':!libraries' ':!.github' ':!.git*')
 
           # Everything the flasher page shows comes from this file
           jq -n \
@@ -206,12 +233,21 @@ jobs:
             --arg build_date "$BUILD_DATE" \
             --arg commit "$COMMIT" \
             --arg core "esp32 $CORE_VERSION" \
+            --arg code_zip "$SKETCH_NAME.zip" \
             --argjson boards "$BOARDS_JSON" \
             '{repo: $repo, repo_url: $repo_url, build_date: $build_date,
-              commit: $commit, core: $core, boards: $boards}' > ./flash/build-info.json
+              commit: $commit, core: $core, code_zip: $code_zip, boards: $boards}' > ./flash/build-info.json
 
           echo "build-info.json:"
           cat ./flash/build-info.json
+
+          # --- ESP Web Tools ---
+          curl -fsSL --retry 3 -o /tmp/esp-web-tools.tgz \
+            "https://registry.npmjs.org/esp-web-tools/-/esp-web-tools-$ESP_WEB_TOOLS_VERSION.tgz"
+          echo "$ESP_WEB_TOOLS_SHA256  /tmp/esp-web-tools.tgz" | sha256sum -c -
+          mkdir -p /tmp/esp-web-tools ./flash/esp-web-tools
+          tar -xzf /tmp/esp-web-tools.tgz -C /tmp/esp-web-tools
+          cp /tmp/esp-web-tools/package/dist/web/* /tmp/esp-web-tools/package/LICENSE ./flash/esp-web-tools/
 
           # The published site: the flasher, plus a front page that leads to it
           mkdir -p ./site

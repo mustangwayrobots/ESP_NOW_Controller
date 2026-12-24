@@ -21,6 +21,9 @@ Pushing to `main` makes GitHub Actions build every board version and publish the
 - Use `waitStopped()` instead of `delay()` for anything in Normal Mode that takes longer than a moment, so the car stays stopped and the link stays up.
 - Web flashing must not erase the saved pairing or settings: keep the separate-pieces flashing and `new_install_prompt_erase: true` in `.github/workflows/build.yml`.
 - `build.yml` and `flash/index.html` are shared, generic copies used by all Mustang Way Robots projects. Keep them identical across repos.
+- Flasher text for this project only goes in `flash/next-steps.json` (step 4, "What next"). Board photos go in `flash/boards/hardware_vX.jpg` and show up by themselves.
+- `flash/index.html` reads the install result from inside ESP Web Tools, so its version is pinned in `build.yml`. After changing the version, test an install and check that the page still jumps to "What next".
+- The first-hour guide for both robots lives only in the car's `README.md`. Its headings are linked from both flashers and the controller's README.
 - `libraries/U8g2` is a pinned copy (2.36.19) for CI. Don't read it unless asked; don't edit it.
 - Each menu item has help text on its line in `Settings.h`. Text must fit: 21 characters per screen line, 4 lines for help.
 - Commit as hogfanboy (noreply), never a Gmail address. Don't push to `main` unless the user asks.

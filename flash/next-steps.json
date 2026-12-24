@@ -1,0 +1,7 @@
+[
+  { "text": "Unplug the USB cable, then switch the controller on. While the cable is in, the switch cannot turn it off." },
+  { "text": "The car needs the same new firmware.", "link": "https://mustangwayrobots.github.io/ESP_NOW_CAR/flash/", "link_text": "Flash the car" },
+  { "text": "New controller? It shows CALIBRATE. Let go of the stick and press SELECT. Then it shows NOT PAIRED.", "link": "https://github.com/mustangwayrobots/ESP_NOW_CAR#5-pair-the-car-and-the-controller", "link_text": "How to pair" },
+  { "text": "Paired before? Switch the car on. The screen shows CONNECTED." },
+  { "text": "First time?", "link": "https://github.com/mustangwayrobots/ESP_NOW_CAR#-start-here-your-first-hour", "link_text": "Follow the first-hour guide" }
+]

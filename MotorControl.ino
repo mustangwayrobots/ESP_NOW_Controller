@@ -18,11 +18,36 @@ static float applyAccelLimit(float current, float target, float maxStep) {
   return current + constrain(target - current, -maxStep, maxStep);   // speeding up: limited
 }
 
+// Turns a raw stick reading into -1.0 ... +1.0. Inside the deadzone it is 0, and it
+// grows smoothly from there, so nothing jumps at the edge of the deadzone.
+static float stickPosition(int offset, int center) {
+  // The ESP32-C3 cannot measure the top part of the stick's travel: it reads 4095 from
+  // about 2.8 V up. If there is less room on that side, use the shorter range on both
+  // sides, so full stick is full speed and left feels the same as right.
+  int room  = min(center, 4095 - center) - STICK_EDGE_MARGIN;
+  int range = min(STICK_FULL_RANGE, room);
+
+  int deadzone = max(currentSettings[SET_DEADZONE], DEADZONE_MIN);
+  if (abs(offset) <= deadzone) return 0;
+  float position = constrain((abs(offset) - deadzone) / (float)(range - deadzone), 0.0f, 1.0f);
+  return offset > 0 ? position : -position;
+}
+
+// A motor needs some power before it turns at all. This adds Start power to the smallest
+// speed and squeezes the rest in above it, so the top speed stays the same.
+static int addStartPower(float speed, float topSpeed) {
+  if (fabsf(speed) < MOTOR_MIN_SPEED) return 0;
+  float start = min(currentSettings[SET_START_POWER] * 2.55f, topSpeed);
+  float power = start + fabsf(speed) * (1.0f - start / topSpeed);
+  return lroundf(speed > 0 ? power : -power);
+}
+
 // Writes one motor's speed (-255 to 255) into its two pins. Only one is ever on.
+// The car's motors are wired so that input 2 drives forward.
 static void setMotorPins(int speed, bool reversed, int &pin1, int &pin2) {
   if (reversed) speed = -speed;
-  pin1 = speed > 0 ?  speed : 0;
-  pin2 = speed < 0 ? -speed : 0;
+  pin1 = speed < 0 ? -speed : 0;
+  pin2 = speed > 0 ?  speed : 0;
 }
 
 static void fillPacket(int left, int right, bool weaponOn) {
@@ -46,40 +71,33 @@ void calculateStopValues() {
 
 // spin = stick button held, weaponOn = UP held
 void calculateDriveValues(int rawThrottle, int rawSteer, bool spin, bool weaponOn) {
-  // 1. Stick position relative to center. Pushing the stick forward LOWERS the
-  //    throttle reading on this board, hence the order.
-  int throttle = currentSettings[SET_ZERO_THROTTLE] - rawThrottle;
-  int steering = rawSteer - currentSettings[SET_ZERO_STEER];
+  // 1. Stick position, -1.0 ... +1.0. Pushing the stick forward LOWERS the throttle
+  //    reading on this board, hence the order.
+  int centerThrottle = currentSettings[SET_ZERO_THROTTLE];
+  int centerSteer    = currentSettings[SET_ZERO_STEER];
+  float throttle = stickPosition(centerThrottle - rawThrottle, centerThrottle);
+  float steering = stickPosition(rawSteer - centerSteer, centerSteer);
 
-  // 2. Ignore small movement around the center
-  int deadzone = max(currentSettings[SET_DEADZONE], DEADZONE_MIN);
-  if (abs(throttle) < deadzone) throttle = 0;
-  if (abs(steering) < deadzone) steering = 0;
-
-  // 3. The fastest either wheel may turn, 0-255. Nothing below goes past it.
+  // 2. The fastest either wheel may turn, 0-255. Nothing below goes past it.
   float topSpeed = currentSettings[SET_MAX_SPEED] * 2.55f;
   float left = 0, right = 0;
 
   if (spin) {
-    // 4a. Spin in place, toward the side the stick is pushed
-    float spinSpeed = topSpeed * currentSettings[SET_SPIN_SPEED] / 100.0f;
-    if (steering > 0) { left =  spinSpeed; right = -spinSpeed; }
-    if (steering < 0) { left = -spinSpeed; right =  spinSpeed; }
+    // 3a. Spin in place, toward the side the stick is pushed. Farther = faster.
+    left  = steering * topSpeed * currentSettings[SET_SPIN_SPEED] / 100.0f;
+    right = -left;
   } else {
-    // 4b. Normal driving. Stick positions become -1.0 ... +1.0
-    float throttleNorm = constrain(throttle / (float)STICK_FULL_RANGE, -1.0f, 1.0f);
-    float steeringNorm = constrain(steering / (float)STICK_FULL_RANGE, -1.0f, 1.0f);
-
-    // Steer expo blends a straight line with a cubic curve, which is gentle near center
+    // 3b. Normal driving. Steer expo blends a straight line with a cubic curve,
+    //     which is gentle near center.
     float expo  = currentSettings[SET_STEER_EXPO] / 100.0f;
-    float curve = steeringNorm * (1.0f - expo) + steeringNorm * steeringNorm * steeringNorm * expo;
+    float curve = steering * (1.0f - expo) + steering * steering * steering * expo;
 
-    float forward = throttleNorm * topSpeed;
+    float forward = throttle * topSpeed;
     float turn    = curve * topSpeed * currentSettings[SET_STEER_RATE] / 100.0f;
     left  = constrain(forward + turn, -topSpeed, topSpeed);
     right = constrain(forward - turn, -topSpeed, topSpeed);
 
-    // 5. Trim slows ONE wheel by a percentage, so it works the same at any speed
+    // 4. Trim slows ONE wheel by a percentage, so it works the same at any speed
     //    and in both directions, and can never turn a wheel backwards.
     //    + slows the left wheel, - slows the right wheel. 255 would stop it.
     int trim = 0;
@@ -89,7 +107,7 @@ void calculateDriveValues(int rawThrottle, int rawSteer, bool spin, bool weaponO
     if (trim < 0) right *= 1.0f + trim / 255.0f;
   }
 
-  // 6. Soft start (Accel rate): 0% takes ACCEL_FULL_RAMP_MS to full speed, 100% is instant
+  // 5. Soft start (Accel rate): 0% takes ACCEL_FULL_RAMP_MS to full speed, 100% is instant
   unsigned long now = millis();
   unsigned long dt = min(now - lastRampTime, (unsigned long)ACCEL_MAX_DT_MS);
   lastRampTime = now;
@@ -104,8 +122,6 @@ void calculateDriveValues(int rawThrottle, int rawSteer, bool spin, bool weaponO
     rampRight = applyAccelLimit(rampRight, right, maxStep);
   }
 
-  // 7. Tiny values only make the motors buzz, so they become 0
-  int leftOut  = abs((int)rampLeft)  < MOTOR_MIN_PWM ? 0 : (int)rampLeft;
-  int rightOut = abs((int)rampRight) < MOTOR_MIN_PWM ? 0 : (int)rampRight;
-  fillPacket(leftOut, rightOut, weaponOn);
+  // 6. Start power
+  fillPacket(addStartPower(rampLeft, topSpeed), addStartPower(rampRight, topSpeed), weaponOn);
 }

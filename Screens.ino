@@ -105,12 +105,13 @@ static int batteryBlocks(int mv) {
   if (mv > 3950) return 4;
   if (mv > 3800) return 3;
   if (mv > 3700) return 2;
-  if (mv > 3550) return 1;
+  if (mv > 3600) return 1;
   return 0;
 }
 
-// The driving screen: signal strength, car battery and channel
-void drawDriving(const char* channelText, int batteryMv, bool batteryLow, int signalDbm) {
+// The driving screen: signal strength, car battery and channel.
+// batteryLow is the car's battery, remoteLow is our own.
+void drawDriving(const char* channelText, int batteryMv, bool batteryLow, bool remoteLow, int signalDbm) {
   int bars = signalBars(signalDbm);
   int tenths = (batteryMv + 50) / 100;                 // 3.9 V: more digits only flicker
 
@@ -118,17 +119,19 @@ void drawDriving(const char* channelText, int batteryMv, bool batteryLow, int si
   snprintf(signalText, sizeof(signalText), "%ddBm", constrain(signalDbm, -99, 0));
 
   static unsigned long lastDraw = 0;
-  char key[40];
-  snprintf(key, sizeof(key), "drive|%s|%d|%d|%s", channelText, tenths, batteryLow, signalText);
+  char key[48], bodyKey[32];                           // the body is everything below the header
+  snprintf(bodyKey, sizeof(bodyKey), "drive|%s|%d|%d|%d|", channelText, tenths, batteryLow, remoteLow);
+  snprintf(key, sizeof(key), "%s%s", bodyKey, signalText);
   if (strcmp(key, lastStatusKey) == 0) return;
   bool wasDriving = strncmp(lastStatusKey, "drive|", 6) == 0;
   if (wasDriving && millis() - lastDraw < 1000) return;  // each redraw delays a packet, so not too often
   lastDraw = millis();
+  bool sameBody = strncmp(lastStatusKey, bodyKey, strlen(bodyKey)) == 0;
   strcpy(lastStatusKey, key);
 
   u8g2.clearBuffer();
   u8g2.setFontMode(1);
-  drawHeader(batteryLow ? "LOW BATTERY" : "CONNECTED", "");
+  drawHeader(batteryLow || remoteLow ? "LOW BATTERY" : "CONNECTED", "");
   drawSignal(bars);
   u8g2.setDrawColor(0);
   u8g2.drawStr(106 - u8g2.getStrWidth(signalText), 9, signalText);
@@ -152,10 +155,12 @@ void drawDriving(const char* channelText, int batteryMv, bool batteryLow, int si
   u8g2.drawStr(56, 42, volts);
 
   char footer[24];
-  snprintf(footer, sizeof(footer), "%s  %s", batteryLow ? "Charge the car" : "Car battery", channelText);
+  if (remoteLow) snprintf(footer, sizeof(footer), "Charge %sremote", batteryLow ? "car + " : "the ");
+  else           snprintf(footer, sizeof(footer), "%s  %s", batteryLow ? "Charge the car" : "Car battery", channelText);
   u8g2.setFont(u8g2_font_6x10_tf);
   drawCentered(footer, 62);
-  u8g2.sendBuffer();
+  if (sameBody) u8g2.updateDisplayArea(0, 0, 16, 2);   // only the header changed: 6 ms instead of 25
+  else          u8g2.sendBuffer();
 }
 
 // Page number for the header, such as "3/19"

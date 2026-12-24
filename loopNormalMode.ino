@@ -19,21 +19,30 @@ static bool isRecent(unsigned long eventTime, unsigned long limitMs) {
   return eventTime != 0 && millis() - eventTime <= limitMs;
 }
 
-static bool stickAtRest() {
+bool stickAtRest() {
   return abs(stickThrottle - currentSettings[SET_ZERO_THROTTLE]) < STICK_REST_ZONE &&
          abs(stickSteer    - currentSettings[SET_ZERO_STEER])    < STICK_REST_ZONE;
 }
 
 // Screen and sound while the car is not answering
 static void showWaiting(const char* channelText) {
+  // "The car's radio answers, but the car does not" is only worth saying when it lasts.
+  // It also happens for a moment while connecting, and at the edge of the range.
+  static unsigned long radioOnlySince = 0;         // 0 = not now
+  bool repliedLately = carHeardWithin(REPLIED_LATELY_MS);
+  if (repliedLately || !isRecent(lastSendAckTime, CAR_RADIO_TIMEOUT_MS)) radioOnlySince = 0;
+  else if (radioOnlySince == 0) radioOnlySince = millis();
+  bool noReply = radioOnlySince != 0 && millis() - radioOnlySince >= NO_REPLY_AFTER_MS;
+
   if (!carPaired) {
     showStatus("NOT PAIRED", channelText, "No car", "Press SEL to pair");
   } else if (isRecent(lastMismatchTime, MISMATCH_SHOW_MS)) {
-    showStatus("FIRMWARE", channelText, "Mismatch", "Update car + remote");
-  } else if (isRecent(lastSendAckTime, CAR_RADIO_TIMEOUT_MS)) {
+    showStatus("FIRMWARE", channelText, "Mismatch",
+               carProtocol < PROTOCOL_VERSION ? "Update the car" : "Update this remote");
+  } else if (noReply) {
     showStatus("NO REPLY", channelText, "Car on", "Re-pair or update car");
   } else {
-    showStatus("NO SIGNAL", channelText, "Waiting", "Turn on the car");
+    showStatus("NO SIGNAL", channelText, "Waiting", repliedLately ? "Move closer to it" : "Turn on the car");
   }
   beepEvery(10000, 1000, 100);
 }
@@ -54,14 +63,14 @@ static void showConnected(const char* channelText, bool stickReady) {
     if (longGap || smoothMv == 0) { smoothMv = mv; smoothDbm = dbm; }
     smoothMv  = (smoothMv * 15 + mv) / 16;    // about 3 seconds
     smoothDbm = (smoothDbm * 3 + dbm) / 4;    // about 1 second
-    if (smoothMv < BATTERY_LOW_MV) batteryLow = smoothMv > 0;
+    if (smoothMv < BATTERY_LOW_MV) batteryLow = smoothMv >= BATTERY_PRESENT_MV;
     if (smoothMv > BATTERY_OK_MV)  batteryLow = false;
   }
 
   if (stickReady) {
     notReadySince = 0;
-    drawDriving(channelText, smoothMv, batteryLow, lroundf(smoothDbm));
-    if (batteryLow) beepEvery(10000, 600, 300);
+    drawDriving(channelText, smoothMv, batteryLow, controllerBatteryLow(), lroundf(smoothDbm));
+    if (batteryLow || controllerBatteryLow()) beepEvery(10000, 600, 300);
   } else {
     if (notReadySince == 0) notReadySince = millis();
     bool stuck = millis() - notReadySince > 3000;
@@ -70,7 +79,10 @@ static void showConnected(const char* channelText, bool stickReady) {
 }
 
 void loopNormalMode() {
+  static bool stickReady = false;    // the stick was let go, so the car may move (see 2)
+
   readInputs();
+  savePower(stickReady);
 
 #if DEBUG_SERIAL_OUTPUT
   static unsigned long lastDebugPrint = 0;
@@ -92,7 +104,6 @@ void loopNormalMode() {
   // --- 2. The stick must be let go once before the car may move. This is asked at
   //        power-on, after the menu, and after a long loss of signal, so the car
   //        never shoots off because the stick happened to be pushed. ---
-  static bool stickReady = false;
 
   // --- 3. Menu. While it is open the car is kept stopped. ---
   if (ActiveMenu()) {
@@ -103,7 +114,7 @@ void loopNormalMode() {
   }
 
   if (millis() - lastLinkedTime > REARM_AFTER_MS) stickReady = false;
-  else if (stickAtRest() && !upButton.down && !stickButton.down) stickReady = true;
+  else if (stickAtRest() && stickCenterKnown() && !upButton.down && !stickButton.down) stickReady = true;
 
   // --- 4. Screen ---
   static uint8_t channel = getRadioChannel();
