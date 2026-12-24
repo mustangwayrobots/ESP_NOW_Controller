@@ -1,20 +1,23 @@
 {
   "repo": "ESP_NOW_Controller",
   "repo_url": "https://github.com/mustangwayrobots/ESP_NOW_Controller",
-  "build_date": "2026-12-24 02:23",
-  "commit": "e162dca",
+  "build_date": "2026-12-24 02:33",
+  "commit": "6f973fe",
   "core": "esp32 3.3.12",
+  "code_zip": "ESP_NOW_Controller.zip",
   "boards": [
     {
       "id": "HARDWARE_V1",
       "label": "Hardware V1",
       "description": "Has a small booster board that makes 5 V",
+      "photo": "",
       "manifest": "manifest_hardware_v1.json"
     },
     {
       "id": "HARDWARE_V2",
       "label": "Hardware V2",
       "description": "Has an HT7833 regulator (small, 3 legs) and no booster board",
+      "photo": "",
       "manifest": "manifest_hardware_v2.json"
     }
   ]

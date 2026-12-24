@@ -9,16 +9,22 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800;900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-
-  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+  <!-- media="print" keeps a slow or blocked font server from holding up the page -->
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800;900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 
   <!--
     ==========================================================================
     Generic web flasher page. Copy this file unchanged into any project's
-    flash/ folder. Everything project-specific (repo name, boards, build
-    date) comes from flash/build-info.json, which .github/workflows/build.yml
-    writes on every build.
+    flash/ folder. Everything project-specific comes from other files:
+      build-info.json       repo name, boards, build date. Written by
+                            .github/workflows/build.yml on every build.
+      boards/hardware_vX.jpg  optional photo of a board, shown on its card
+                            (.jpg, .png or .webp)
+      next-steps.json       optional list for step 4, "What next":
+                            [ { "text": "...", "link": "https://...",
+                                "link_text": "..." }, ... ]
+      esp-web-tools/        the installer itself. build.yml adds it, so the page
+                            also works where a school network blocks unpkg.com.
     ==========================================================================
   -->
 
@@ -196,38 +202,34 @@
 
     .step p { color: var(--muted); font-size: 0.92rem; line-height: 1.55; }
 
-    .select-wrap { position: relative; margin-top: 0.75rem; }
-    .select-wrap::after {
-      content: "";
-      position: absolute;
-      right: 1rem;
-      top: 50%;
-      width: 8px;
-      height: 8px;
-      border-right: 2px solid var(--muted);
-      border-bottom: 2px solid var(--muted);
-      transform: translateY(-70%) rotate(45deg);
-      pointer-events: none;
-    }
-
-    select {
-      width: 100%;
-      appearance: none;
-      padding: 0.85rem 2.5rem 0.85rem 1rem;
+    .boards { border: 0; margin-top: 0.85rem; display: grid; gap: 0.6rem; }
+    .board {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      padding: 0.75rem 0.9rem;
       background: var(--bg-2);
-      color: var(--text);
       border: 1px solid var(--border-2);
       border-radius: 10px;
-      font: 500 0.95rem 'Inter', sans-serif;
       cursor: pointer;
       transition: border-color .15s, box-shadow .15s;
     }
-    select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,0.2); }
-    select:disabled { cursor: not-allowed; opacity: 0.6; }
+    .board:hover { border-color: var(--dim); }
+    .board:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,0.2); }
+    .board:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .board input { flex: none; width: 18px; height: 18px; accent-color: var(--accent); }
+    .board-text { flex: 1; min-width: 0; font-size: 0.88rem; line-height: 1.5; color: var(--muted); }
+    .board-text b { display: block; color: var(--text); font-size: 0.98rem; font-weight: 600; }
+    .board img { flex: none; width: 168px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+    .board.only { cursor: default; }
+    .board.only input { display: none; }
 
-    .board-notes { margin: 0.75rem 0 0 1.1rem; color: var(--muted); font-size: 0.88rem; line-height: 1.6; }
-    .board-notes:empty { display: none; }
-    .board-notes b { color: var(--text); font-weight: 600; }
+    .click-list { margin: 0.7rem 0 0 1.2rem; color: var(--muted); font-size: 0.92rem; line-height: 1.65; }
+    .click-list b, .step p b, .tips b { color: var(--text); font-weight: 600; }
+    .click-list li + li { margin-top: 0.2rem; }
+
+    #next-step.done { border-radius: 4px; outline: 1px solid rgba(52, 211, 153, 0.6); outline-offset: 12px; }
+    #next-step.done .step-num { color: var(--ok); background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.4); }
 
     .install-row { margin-top: 0.9rem; }
 
@@ -272,9 +274,7 @@
       color: #fde68a;
     }
 
-    /* Until ESP Web Tools has loaded and checked the browser, show only the button */
-    esp-web-install-button:not(:defined) [slot="unsupported"],
-    esp-web-install-button:not(:defined) [slot="not-allowed"] { display: none; }
+    [hidden] { display: none !important; }
 
     .tips {
       margin: 0 2rem 2rem;
@@ -292,7 +292,8 @@
       text-transform: uppercase;
       color: var(--muted);
     }
-    .tips ul { margin: 0.9rem 0 0.2rem 1.1rem; color: var(--muted); font-size: 0.88rem; line-height: 1.7; }
+    .tips dl { margin: 0.9rem 0 0.2rem; color: var(--muted); font-size: 0.88rem; line-height: 1.6; }
+    .tips dt { color: var(--text); font-weight: 600; margin-top: 0.8rem; }
 
     footer {
       margin-top: auto;
@@ -309,6 +310,9 @@
       .steps { padding: 1.5rem 1.25rem 1.75rem; }
       .tips { margin: 0 1.25rem 1.5rem; }
       .topbar { margin-bottom: 1.75rem; }
+      .step { grid-template-columns: 1fr; gap: 0.6rem; }
+      .board { flex-wrap: wrap; }
+      .board img { order: 3; width: 100%; }
     }
   </style>
 </head>
@@ -343,14 +347,9 @@
       <section class="step">
         <div class="step-num">1</div>
         <div>
-          <h2>Choose your board</h2>
-          <p>Pick the version that matches your board. Not sure? Ask before you install. The wrong version will not work properly, and can make a motor run by itself.</p>
-          <div class="select-wrap">
-            <select id="hardware-select" disabled aria-label="Hardware version">
-              <option value="">Loading…</option>
-            </select>
-          </div>
-          <ul id="board-notes" class="board-notes"></ul>
+          <h2 id="board-title">Choose your board</h2>
+          <p id="board-help">Pick the version that matches your board. Not sure? Ask before you install. The wrong version will not work properly, and can make a motor run by itself.</p>
+          <fieldset id="boards" class="boards" aria-labelledby="board-title"></fieldset>
         </div>
       </section>
 
@@ -358,7 +357,12 @@
         <div class="step-num">2</div>
         <div>
           <h2>Plug it in</h2>
-          <p>Connect the board to this computer with a USB-C <em>data</em> cable. If you see two USB ports, use the one on the <b>ESP32 board</b>, not the one on the charger. If your robot has wheels, lift them off the table. Close Arduino IDE's Serial Monitor if it's open.</p>
+          <p><b>Switch the robot off</b> and lift any wheels off the table. A motor can turn while the firmware is being installed. The USB cable powers the board, so it does not need its battery.</p>
+          <ul class="click-list">
+            <li>Use a USB-C <b>data</b> cable, straight into this computer.</li>
+            <li>Two USB ports? Use the one on the <b>ESP32 board</b>, not the one on the charger.</li>
+            <li>Arduino IDE open? Close it, or at least its Serial Monitor.</li>
+          </ul>
         </div>
       </section>
 
@@ -366,12 +370,11 @@
         <div class="step-num">3</div>
         <div>
           <h2>Install</h2>
-          <p>Click install and pick the board's port in the pop-up. When asked <b>Erase device?</b>, leave the box <b>unchecked</b> and click <b>Next</b>, so your saved pairing and settings are kept. Then wait for it to finish.</p>
           <div class="install-row">
-            <esp-web-install-button id="install-btn">
+            <esp-web-install-button id="install-btn" hidden>
               <button slot="activate" class="flash-btn">
                 <svg viewBox="0 0 24 24"><path fill="currentColor" d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>
-                Install Firmware
+                <span id="install-label">Install Firmware</span>
               </button>
               <div slot="unsupported" class="notice">
                 This browser can't talk to USB devices. Please open this page in <b>Google Chrome</b> or <b>Microsoft Edge</b> on a laptop or desktop computer.
@@ -382,22 +385,64 @@
             </esp-web-install-button>
             <button id="wait-btn" class="flash-btn waiting" type="button" disabled>
               <svg viewBox="0 0 24 24"><path fill="currentColor" d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>
-              Choose a board first
+              <span id="wait-label">Loading…</span>
             </button>
+            <div id="load-error" class="notice" hidden>
+              The installer could not be loaded, so nothing can be installed yet. Check the internet connection and reload this page. On a school network, try another network or ask your teacher.
+            </div>
           </div>
+          <ol class="click-list">
+            <li>Click the button above. In the list of ports, pick <b>USB JTAG/serial debug unit</b> (some computers say <b>USB Serial Device</b>) and click <b>Connect</b>.</li>
+            <li>Click <b>Install</b> and the name of your board.</li>
+            <li><b>Erase device?</b> Leave the box <b>unchecked</b> and click <b>Next</b>. Your pairing and settings are kept.</li>
+            <li>Click <b>Install</b>. It takes a minute or two. Keep the cable in and this tab open.</li>
+            <li>At <b>Installation complete!</b> click <b>Next</b>, then close the window with the <b>X</b>.</li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="step" id="next-step">
+        <div class="step-num">4</div>
+        <div>
+          <h2>What next</h2>
+          <ul id="next-list" class="click-list">
+            <li>Unplug the USB cable, then switch the robot on.</li>
+          </ul>
         </div>
       </section>
     </div>
 
-    <details class="tips">
+    <details class="tips" id="tips">
       <summary>Having trouble?</summary>
-      <ul>
-        <li>No port in the list? Try another cable. Many USB cables only charge.</li>
-        <li>Still nothing? Hold the <b>BOOT</b> button, tap <b>RESET</b>, release <b>BOOT</b>, then try again.</li>
-        <li>After it finishes, press <b>RESET</b> or unplug and replug the board.</li>
-        <li>Wrong board version picked, or a motor runs by itself? Switch the robot off, then flash again with the right version.</li>
-        <li>Board acting strange? Flash again with <b>Erase device</b> ticked for a clean start. You will need to pair it again.</li>
-      </ul>
+      <dl>
+        <dt>No port in the list ("No compatible devices found")</dt>
+        <dd>Try another cable. Many USB cables only charge. Check that it is in the port on the ESP32 board. Still nothing? Hold the <b>BOOT</b> button, tap <b>RST</b> (reset), let go of <b>BOOT</b>, then try again.</dd>
+        <dt>The list of ports never opens</dt>
+        <dd>Some school computers and Chromebooks block USB access. Try another computer, or ask your teacher.</dd>
+        <dt>"Failed to open serial port", or the port is not ready</dt>
+        <dd>Another program is using the board. Close Arduino IDE and any other flasher tab, unplug the cable, plug it back in and try again.</dd>
+        <dt>"Failed to initialize"</dt>
+        <dd>Hold <b>BOOT</b>, tap <b>RST</b>, let go of <b>BOOT</b>, then install again.</dd>
+        <dt>It stopped halfway</dt>
+        <dd>Nothing is broken. Plug the cable straight into the computer, not into a hub, and install again.</dd>
+        <dt>It finished, but the robot does nothing</dt>
+        <dd>Unplug the USB cable and switch the robot on. Is its battery charged?</dd>
+        <dt>A motor runs by itself</dt>
+        <dd>During the install this can be normal. If it happens every time you switch the robot on, the wrong board version is probably installed. Switch it off and install the right one.</dd>
+        <dt>The board acts strangely</dt>
+        <dd>Install again with <b>Erase device</b> ticked for a clean start. You will need to pair it again, and its settings go back to normal.</dd>
+        <dt>Which firmware is on my board?</dt>
+        <dd>Click the install button and pick the port, but choose <b>Logs &amp; Console</b> instead of Install. Then click <b>Reset Device</b>. The first lines show the board and the build.</dd>
+      </dl>
+    </details>
+
+    <details class="tips" id="code" hidden>
+      <summary>Want to change the code?</summary>
+      <dl>
+        <dt><a id="code-zip" href="#">Download the code (ZIP)</a></dt>
+        <dd>Unzip it first (on Windows: right-click, <b>Extract All</b>). Then open the folder and double-click the <b>.ino</b> file with the same name as the folder. The <a id="code-readme" href="#">README</a> explains how to set up Arduino IDE and what to change first.</dd>
+        <dd>Something went wrong? This page always puts the club's firmware back.</dd>
+      </dl>
     </details>
   </main>
 
@@ -418,85 +463,166 @@
       return parts.length > 1 ? parts[0] : '';
     }
 
-    const select    = document.getElementById('hardware-select');
-    const installEl = document.getElementById('install-btn');
-    const waitBtn   = document.getElementById('wait-btn');
-    const stripEl   = document.getElementById('build-strip');
+    const byId      = id => document.getElementById(id);
+    const installEl = byId('install-btn');
+    const waitBtn   = byId('wait-btn');
+    const stripEl   = byId('build-strip');
 
-    function setReady(manifest) {
-      if (manifest) {
-        installEl.setAttribute('manifest', manifest);
-        installEl.style.display = '';
-        waitBtn.style.display = 'none';
-      } else {
-        installEl.removeAttribute('manifest');
-        installEl.style.display = 'none';
-        waitBtn.style.display = '';
+    // The Install button appears only when all three are ready
+    let installer = 'loading';   // then 'ready', 'failed', or 'unsupported' (wrong browser)
+    let buildInfo = null;        // build-info.json
+    let board     = null;        // the chosen entry of buildInfo.boards
+
+    function update() {
+      const ready = installer === 'ready' && board;
+      if (ready) {
+        // ?v= makes the browser fetch this build, not one it kept from before
+        installEl.setAttribute('manifest', board.manifest + '?v=' + encodeURIComponent(buildInfo.commit || ''));
+        byId('install-label').textContent = 'Install for ' + board.label;
       }
+      installEl.hidden = !ready && installer !== 'unsupported';   // unsupported: it shows why by itself
+      waitBtn.hidden   = !installEl.hidden || installer === 'failed';
+      byId('load-error').hidden = installer !== 'failed';
+      byId('wait-label').textContent = buildInfo && !board ? 'Choose a board first' : 'Loading…';
     }
 
     function setProject(repo, repoUrl) {
       const name = prettyName(repo) || 'Robot Firmware';
-      document.getElementById('project-name').textContent = name;
+      byId('project-name').textContent = name;
       document.title = name + ' | Firmware Flasher';
-      if (repoUrl) document.getElementById('repo-link').href = repoUrl;
+      if (repoUrl) byId('repo-link').href = repoUrl;
     }
 
-    select.addEventListener('change', () => setReady(select.value));
-    setReady('');
+    // "2026-12-24 01:32" (UTC) as this computer's own date and time
+    function localTime(utc) {
+      const d = new Date(String(utc).replace(' ', 'T') + ':00Z');
+      return isNaN(d) ? utc + ' UTC' : d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    }
+
+    function addText(parent, tag, text) {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      parent.append(el);
+      return el;
+    }
+
+    // ---------- 1. The installer: our own copy, or unpkg.com if there is none ----------
+    (async () => {
+      const copies = ['./esp-web-tools/install-button.js',
+                      'https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module'];
+      for (const url of copies) {
+        try { await import(url); break; } catch (e) { console.warn(e); }
+      }
+      const button = customElements.get('esp-web-install-button');
+      installer = !button ? 'failed' : button.isSupported && button.isAllowed ? 'ready' : 'unsupported';
+      update();
+    })();
+
+    // ---------- 2. Build info and boards ----------
+    function showBuild(info) {
+      setProject(info.repo, info.repo_url);
+      stripEl.classList.remove('missing');
+      stripEl.innerHTML = '';
+      const items = [
+        ['<i class="dot"></i>Built', info.build_date && localTime(info.build_date)],
+        ['Commit', info.commit],
+        ['Core', info.core]
+      ];
+      for (const [k, v] of items) {
+        if (!v) continue;
+        const s = document.createElement('span');
+        s.innerHTML = k + ' <b></b>';
+        s.querySelector('b').textContent = v;
+        stripEl.appendChild(s);
+      }
+    }
+
+    function showBoards(boards) {
+      const only = boards.length === 1;
+      if (only) {
+        byId('board-title').textContent = 'Check your board';
+        byId('board-help').textContent = 'There is one version. Make sure this is what you have:';
+      }
+      for (const b of boards) {
+        const card = document.createElement('label');
+        card.className = only ? 'board only' : 'board';
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'board';
+        radio.checked = only;
+        radio.addEventListener('change', () => { board = b; update(); });
+        card.append(radio);
+
+        const text = addText(card, 'span', '');
+        text.className = 'board-text';
+        addText(text, 'b', b.label);
+        if (b.description) text.append(b.description);
+
+        if (b.photo) {
+          const img = document.createElement('img');
+          img.src = b.photo;
+          img.alt = 'Picture of ' + b.label;
+          img.onerror = () => img.remove();
+          card.append(img);
+        }
+        byId('boards').append(card);
+      }
+      if (only) board = boards[0];
+    }
+
+    function showCode(info) {
+      if (!info.code_zip) return;
+      byId('code-zip').href = info.code_zip;
+      byId('code-readme').href = info.repo_url + '#readme';
+      byId('code').hidden = false;
+    }
 
     fetch('build-info.json', { cache: 'no-store' })
       .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(info => {
-        setProject(info.repo, info.repo_url);
-
-        stripEl.classList.remove('missing');
-        stripEl.innerHTML = '';
-        const items = [
-          ['<i class="dot"></i>Built', info.build_date + ' UTC'],
-          ['Commit', info.commit],
-          ['Core', info.core]
-        ];
-        for (const [k, v] of items) {
-          if (!v) continue;
-          const s = document.createElement('span');
-          s.innerHTML = k + ' <b></b>';
-          s.querySelector('b').textContent = v;
-          stripEl.appendChild(s);
-        }
-
-        const boards = info.boards || [];
-        select.innerHTML = '';
-        if (boards.length !== 1) {
-          const ph = document.createElement('option');
-          ph.value = '';
-          ph.textContent = 'Select hardware version…';
-          select.appendChild(ph);
-        }
-        for (const b of boards) {
-          const o = document.createElement('option');
-          o.value = b.manifest;
-          o.textContent = b.label;
-          select.appendChild(o);
-        }
-        // What each board looks like (BOARD_DESCRIPTION in HardwareConfig.h)
-        const notes = document.getElementById('board-notes');
-        for (const b of boards) {
-          if (!b.description) continue;
-          const li = document.createElement('li');
-          li.innerHTML = '<b></b>: ';
-          li.querySelector('b').textContent = b.label;
-          li.append(b.description);
-          notes.appendChild(li);
-        }
-        select.disabled = boards.length === 0;
-        setReady(boards.length === 1 ? boards[0].manifest : '');
+        showBuild(info);
+        showBoards(info.boards || []);
+        showCode(info);
+        buildInfo = info;
+        update();
       })
       .catch(() => {
         setProject(repoFromUrl(), '');
-        document.getElementById('build-status').textContent = 'No firmware build found yet';
-        select.innerHTML = '<option value="">No builds available</option>';
+        byId('build-status').textContent = 'No firmware build found yet';
+        byId('board-help').textContent = 'There is nothing to install yet. Reload this page in a few minutes.';
       });
+
+    // ---------- 3. What next ----------
+    fetch('next-steps.json', { cache: 'no-store' })
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(steps => {
+        const list = byId('next-list');
+        list.innerHTML = '';
+        for (const step of steps) {
+          const li = addText(list, 'li', step.text);
+          if (step.link) {
+            li.append(' ');
+            const a = addText(li, 'a', step.link_text || step.link);
+            a.href = step.link;
+          }
+        }
+      })
+      .catch(() => {});   // keep the general step
+
+    // When the install window closes, point to the step that helps now
+    new MutationObserver(changes => {
+      for (const node of changes.flatMap(c => [...c.removedNodes])) {
+        if (node.localName !== 'ewt-install-dialog') continue;
+        const result = node._installState && node._installState.state;
+        if (result === 'finished') {
+          byId('next-step').classList.add('done');
+          byId('next-step').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else if (result === 'error') {
+          byId('tips').open = true;
+          byId('tips').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    }).observe(document.body, { childList: true });
   </script>
 </body>
 </html>
