@@ -79,8 +79,10 @@ static void showConnected(const char* channelText, bool stickReady) {
 }
 
 void loopNormalMode() {
+  static bool stickReady = false;    // the stick was let go, so the car may move (see 2)
+
   readInputs();
-  savePower();
+  savePower(stickReady);
 
 #if DEBUG_SERIAL_OUTPUT
   static unsigned long lastDebugPrint = 0;
@@ -102,7 +104,6 @@ void loopNormalMode() {
   // --- 2. The stick must be let go once before the car may move. This is asked at
   //        power-on, after the menu, and after a long loss of signal, so the car
   //        never shoots off because the stick happened to be pushed. ---
-  static bool stickReady = false;
 
   // --- 3. Menu. While it is open the car is kept stopped. ---
   if (ActiveMenu()) {
@@ -113,7 +114,7 @@ void loopNormalMode() {
   }
 
   if (millis() - lastLinkedTime > REARM_AFTER_MS) stickReady = false;
-  else if (stickAtRest() && !upButton.down && !stickButton.down) stickReady = true;
+  else if (stickAtRest() && stickCenterKnown() && !upButton.down && !stickButton.down) stickReady = true;
 
   // --- 4. Screen ---
   static uint8_t channel = getRadioChannel();

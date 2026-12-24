@@ -4,7 +4,11 @@
 // The controller has no wire to measure its battery, but two things give it away:
 //   1. The stick. Its parts get the 3.3 V supply, and the chip measures them against
 //      a fixed voltage of its own. When the battery is almost empty the supply sinks,
-//      and BOTH stick readings sink with it, by the same share.
+//      and BOTH stick readings sink with it, by the same share. That share is also used
+//      to correct the readings, so the car does not creep.
+//      This works on a board with a 3.3 V regulator (HT7833) behind the battery. On V1 a
+//      5 V booster keeps the supply steady until the battery is empty, so the stick
+//      readings never sink: no warning, but no creeping either.
 //   2. A restart because the voltage dropped too low (a "brownout").
 //
 // A controller that nobody touches dims its screen after a minute and goes to sleep
@@ -15,46 +19,83 @@ const unsigned long DIM_AFTER_MS    = 60UL * 1000;        // nobody touched it: 
 const unsigned long SLEEP_AFTER_MS  = 10UL * 60 * 1000;   // nobody touched it: go to sleep
 const unsigned long SLEEP_NOTICE_MS = 4000;               // show "Sleeping" this long first
 
-const float SUPPLY_LOW     = 0.95;   // stick readings below 95% of the calibrated center = battery low
+const float SUPPLY_LOW     = 0.95;   // supply below 95% of what it was at the calibration = battery low
 const float SUPPLY_OK      = 0.97;   // above this it is fine again
 const float SUPPLY_LOWEST  = 0.80;   // less than this is somebody pushing the stick
-const float SUPPLY_MATCH   = 0.02;   // both axes must have sunk by the same share
+const float SUPPLY_MATCH   = 0.03;   // both axes must have sunk by the same share
 const int   STILL_COUNTS   = 60;     // a stick held by a hand moves more than this
-const unsigned long SUPPLY_HOLD_MS = 8000;   // it has to stay that way this long
+const int   MOVED_COUNTS   = 200;    // this much is a push or a release, not noise
+const int   STILL_CHECKS   = 15;     // checks (20 ms each) that a stick must be still before the car may move
+const unsigned long SUPPLY_HOLD_MS = 8000;   // the warning goes on or off after this long
 
-static bool controllerLow = false;
+// How fast the estimate of the supply may change per check (50 checks a second). While
+// the car can drive it changes slowly, so holding the stick a little to one corner is
+// not mistaken for an empty battery. A real battery sinks much slower than this.
+const float SUPPLY_FALL    = 0.00004;   // 0.2% per second
+const float SUPPLY_RISE    = 0.0002;    // 1% per second
+const float SUPPLY_LEARN   = 0.2;       // share of the difference, while the car is kept stopped
+
+static float supplyShare   = 1.0;    // estimate: the 3.3 V supply now, 1.0 = as at the calibration
+static int   stillChecks   = 0;
+static bool  supplyLearned = false;
+static bool  controllerLow = false;
 
 bool controllerBatteryLow() {
   return controllerLow;
 }
 
-// Watches the resting stick. Call once per pass.
-static void checkControllerBattery() {
+// True once the resting stick has been looked at long enough to trust its center.
+// Without this, a controller switched on with an almost empty battery would creep.
+bool stickCenterKnown() {
+  return !stickIsCalibrated() || (supplyLearned && stillChecks >= STILL_CHECKS);
+}
+
+// Estimates the supply from the resting stick, and turns the warning on and off
+static void checkSupply(bool carMayMove) {
   static float smoothThrottle = 0, smoothSteer = 0;
   static unsigned long lastCheck = 0, lastAgreed = 0;
+  if (abs(stickThrottle - smoothThrottle) > MOVED_COUNTS || abs(stickSteer - smoothSteer) > MOVED_COUNTS) {
+    smoothThrottle = stickThrottle;                    // pushed or let go: start again from here
+    smoothSteer    = stickSteer;
+    stillChecks    = 0;
+  }
   if (millis() - lastCheck < 20) return;
   lastCheck = millis();
-  if (!stickIsCalibrated()) return;                    // nothing to compare with
-  if (smoothThrottle == 0) {                           // first time here
-    smoothThrottle = stickThrottle;
-    smoothSteer    = stickSteer;
-    lastAgreed     = millis();
-  }
+
   smoothThrottle += (stickThrottle - smoothThrottle) / 32;
   smoothSteer    += (stickSteer    - smoothSteer) / 32;
+  bool still  = fabsf(stickThrottle - smoothThrottle) < STILL_COUNTS && fabsf(stickSteer - smoothSteer) < STILL_COUNTS;
+  stillChecks = constrain(stillChecks + (still ? 1 : -1), 0, STILL_CHECKS);
 
   float throttle = smoothThrottle / currentSettings[SET_ZERO_THROTTLE];   // 1.0 = as calibrated
   float steer    = smoothSteer    / currentSettings[SET_ZERO_STEER];
-  bool still = fabsf(stickThrottle - smoothThrottle) < STILL_COUNTS && fabsf(stickSteer - smoothSteer) < STILL_COUNTS;
-  bool sunk  = still && fabsf(throttle - steer) < SUPPLY_MATCH &&
-               max(throttle, steer) < SUPPLY_LOW && min(throttle, steer) > SUPPLY_LOWEST;
-  bool fine  = still && stickAtRest() && min(throttle, steer) > SUPPLY_OK;
+  bool  resting  = still && fabsf(throttle - steer) < SUPPLY_MATCH &&
+                   min(throttle, steer) > SUPPLY_LOWEST && max(throttle, steer) < 2 - SUPPLY_LOW;
+  supplyLearned = true;
+  if (resting) {
+    float change = min((throttle + steer) / 2, 1.0f) - supplyShare;
+    if (carMayMove) {
+      change = constrain(change, -SUPPLY_FALL, SUPPLY_RISE);
+    } else {
+      supplyLearned = fabsf(change) < 0.01;
+      change *= SUPPLY_LEARN;
+    }
+    supplyShare += change;
+  }
 
-  if (controllerLow ? !fine : !sunk) lastAgreed = millis();
+  bool agreed = controllerLow ? supplyShare > SUPPLY_OK : supplyShare < SUPPLY_LOW;
+  if (!agreed) lastAgreed = millis();
   if (millis() - lastAgreed >= SUPPLY_HOLD_MS) {
     controllerLow = !controllerLow;
     lastAgreed = millis();
   }
+}
+
+// Undoes the sinking of the stick readings. Without this the car would drive off by
+// itself when the controller's battery is almost empty.
+static void correctStick() {
+  stickThrottle = min((int)lroundf(stickThrottle / supplyShare), 4095);
+  stickSteer    = min((int)lroundf(stickSteer    / supplyShare), 4095);
 }
 
 static bool anyButtonDown() {
@@ -91,12 +132,16 @@ static void goToSleep() {
   esp_deep_sleep_start();            // never returns
 }
 
-// Call once per pass of the main loop, after readInputs()
-void savePower() {
+// Call once per pass of the main loop, right after readInputs(). carMayMove is false
+// while the car is kept stopped (menu, start, no signal).
+void savePower(bool carMayMove) {
   static unsigned long lastTouched = millis();
   static bool dimmed = false;
 
-  checkControllerBattery();
+  if (stickIsCalibrated()) {        // else there is nothing to compare with
+    checkSupply(carMayMove);
+    correctStick();
+  }
 
   if (touched()) lastTouched = millis();
   unsigned long idle = millis() - lastTouched;
