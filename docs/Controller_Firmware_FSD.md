@@ -148,7 +148,7 @@ Every screen has a white header bar (title left, info right), a main area and a 
 **Own battery.** The board has no battery sense (HC-2). The joystick is supplied from the 3.3 V rail, and the ADC measures against its own fixed reference. When the cell gets too low for the regulator, the rail sinks and both resting axes read low by the same share. The firmware keeps an estimate of that share, 80 to 100% of the calibrated center. It learns only from a steady stick with both axes within 3 points of each other.
 
 - **Correction:** every stick reading is divided by the estimate, so the car does not creep when the rail sinks.
-- **Speed:** while the car may move, the estimate falls at most 0.2% and rises at most 1% per second, so a stick held a little to one corner is not mistaken for an empty cell. While the car is kept stopped it settles in under a second. The let-go check waits for that.
+- **Speed:** while the car may move, the estimate falls at most 0.2% per second, so a stick held a little to one corner is not mistaken for an empty cell. It rises 50% per second once the stick has been steady for 0.3 s, so a wrong estimate from a stick that was held at power-on is soon gone. While the car is kept stopped it settles in under a second. The let-go check waits for that.
 - **Warning:** on when the estimate has been below 95% for 8 s (a rail of about 3.1 V), off after 8 s above 97%.
 
 An uncalibrated stick gets no correction and no warning.
