@@ -4,10 +4,27 @@
  * ==============================================================================
  */
 
-// Sends SendingData to the paired car
-void SendData() {
+// Sends SendingData to the paired car. Returns false if the radio is still busy
+// with the last packet: at the edge of the range it repeats a packet many times.
+// Waiting packets would pile up, and the car would then follow old stick positions.
+bool SendData() {
+  static unsigned long sendTime = 0;
+  if (radioBusy && millis() - sendTime < SEND_STUCK_MS) return false;
+
+  // Long Range while there is a car. Without one, every second packet is a normal
+  // one, so a car with older firmware hears it and can report the mismatch.
+  static bool longRange = false;
+  longRange = carHeardWithin(KEEP_SENDING_MS) || !longRange;
+  setLongRange(cachedCarMac, longRange);
+
   setPacketHeader(SendingData, PKT_DRIVE);
-  esp_now_send(cachedCarMac, (uint8_t *)&SendingData, sizeof(SendingData));
+  sendTime  = millis();
+  radioBusy = true;                       // cleared by the send callback
+  if (esp_now_send(cachedCarMac, (uint8_t *)&SendingData, sizeof(SendingData)) != ESP_OK) {
+    radioBusy = false;
+    return false;
+  }
+  return true;
 }
 
 // Call this often while something other than driving is going on (menu, tune,
@@ -16,9 +33,8 @@ void keepCarStopped() {
   if (!carPaired) return;
   static unsigned long lastStopSend = 0;
   if (millis() - lastStopSend < SEND_INTERVAL_IDLE_MS) return;
-  lastStopSend = millis();
   calculateStopValues();
-  SendData();
+  if (SendData()) lastStopSend = millis();
 }
 
 // One pass of "waiting": reads the inputs and keeps the car stopped

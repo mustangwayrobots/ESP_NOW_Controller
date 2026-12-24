@@ -5,7 +5,12 @@ The car and the controller must run the same **protocol version**.
 
 ## 2026-12-24
 
-The protocol version is still 2, so this works with cars that have not been updated.
+### Protocol version 3 (update the car at the same time)
+The pairing is kept. Until both are updated, the controller shows **FIRMWARE / Mismatch** and the car does not drive.
+- **Longer range:** the car and controller now talk in Espressif's Long Range radio mode. Pairing still uses normal packets.
+- The radio really sends at full power. The old setting was rounded down to 18 dBm; it is now 20 dBm.
+- **Signal strength in dBm** next to the signal bars. Closer to zero is better: -50 is strong, -90 is weak. It shows the weaker direction, car to controller or controller to car.
+- **Less stutter at the edge of the range.** The controller keeps sending at full speed for 3 seconds when the car's replies stop, and it always sends the newest stick position instead of a queue of old ones.
 
 ### Driving
 - **Rev trim now works the right way round:** + slows the left wheel, - slows the right wheel, the same as Fwd trim. A Rev trim you already saved is flipped for you, so it keeps its meaning. Run the trim test again to check it.

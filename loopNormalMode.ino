@@ -2,11 +2,16 @@
 // loopNormalMode.ino - Driving: link status, screens, and sending the stick
 // ==============================================================================
 
-// True while the car keeps replying. (The time is copied first, then millis() is
-// read, so a reply arriving in between cannot make the subtraction go negative.)
-bool carLinked() {
+// True if the car replied during the last limitMs. (The time is copied first, then
+// millis() is read, so a reply arriving in between cannot make the subtraction go negative.)
+bool carHeardWithin(unsigned long limitMs) {
   unsigned long lastReply = lastTelemetryTime;
-  return lastReply != 0 && millis() - lastReply <= LINK_TIMEOUT_MS;
+  return lastReply != 0 && millis() - lastReply <= limitMs;
+}
+
+// True while the car keeps replying
+bool carLinked() {
+  return carHeardWithin(LINK_TIMEOUT_MS);
 }
 
 // True if something happened recently. 0 = it never happened.
@@ -36,7 +41,7 @@ static void showWaiting(const char* channelText) {
 // Screen and sound while driving
 static void showConnected(const char* channelText, bool stickReady) {
   static int  smoothMv = 0;          // battery and signal are averaged, so they do not flicker
-  static int  smoothDbm = 0;
+  static float smoothDbm = 0;
   static bool batteryLow = false;
   static unsigned long lastReplyUsed = 0;
   static unsigned long notReadySince = 0;
@@ -48,14 +53,14 @@ static void showConnected(const char* channelText, bool stickReady) {
     int mv = carBatteryMv, dbm = carSignalDbm;
     if (longGap || smoothMv == 0) { smoothMv = mv; smoothDbm = dbm; }
     smoothMv  = (smoothMv * 15 + mv) / 16;    // about 3 seconds
-    smoothDbm = (smoothDbm * 3 + dbm) / 4;
+    smoothDbm = (smoothDbm * 3 + dbm) / 4;    // about 1 second
     if (smoothMv < BATTERY_LOW_MV) batteryLow = smoothMv > 0;
     if (smoothMv > BATTERY_OK_MV)  batteryLow = false;
   }
 
   if (stickReady) {
     notReadySince = 0;
-    drawDriving(channelText, smoothMv, batteryLow, smoothDbm);
+    drawDriving(channelText, smoothMv, batteryLow, lroundf(smoothDbm));
     if (batteryLow) beepEvery(10000, 600, 300);
   } else {
     if (notReadySince == 0) notReadySince = millis();
@@ -121,18 +126,21 @@ void loopNormalMode() {
                 SendingData.motor_B1 || SendingData.motor_B2 ||
                 upButton.down || stickButton.down;
 
-  // --- 6. Send it: fast while driving, slower when parked or waiting ---
+  // --- 6. Send it: fast while driving, slower when parked or waiting. When replies stop
+  //        coming, keep the speed up for a while: the car may still hear us, and it
+  //        stops after 250 ms without a packet. ---
   static bool wasActive = false;
+  static bool sendNow = false;
   static unsigned long lastSendTime = 0;
-  unsigned long interval = !linked ? SEND_INTERVAL_WAITING_MS
-                         : active  ? SEND_INTERVAL_ACTIVE_MS
-                                   : SEND_INTERVAL_IDLE_MS;
-  bool justStopped = wasActive && !active;     // send the STOP packet right now
+  unsigned long interval = !carHeardWithin(KEEP_SENDING_MS) ? SEND_INTERVAL_WAITING_MS
+                         : active                           ? SEND_INTERVAL_ACTIVE_MS
+                                                            : SEND_INTERVAL_IDLE_MS;
+  if (wasActive && !active) sendNow = true;    // stick let go: send the STOP packet right now
   wasActive = active;
 
-  if (justStopped || millis() - lastSendTime >= interval) {
+  if ((sendNow || millis() - lastSendTime >= interval) && SendData()) {
     lastSendTime = millis();
-    SendData();
+    sendNow = false;
   }
   delay(1);
 }

@@ -109,17 +109,20 @@ static int batteryBlocks(int mv) {
   return 0;
 }
 
-// The driving screen: signal bars, car battery and channel
+// The driving screen: signal strength, car battery and channel
 void drawDriving(const char* channelText, int batteryMv, bool batteryLow, int signalDbm) {
   int bars = signalBars(signalDbm);
   int tenths = (batteryMv + 50) / 100;                 // 3.9 V: more digits only flicker
 
+  char signalText[12];                                 // -40 is strong, -90 is weak
+  snprintf(signalText, sizeof(signalText), "%ddBm", constrain(signalDbm, -99, 0));
+
   static unsigned long lastDraw = 0;
   char key[40];
-  snprintf(key, sizeof(key), "drive|%s|%d|%d|%d", channelText, tenths, batteryLow, bars);
+  snprintf(key, sizeof(key), "drive|%s|%d|%d|%s", channelText, tenths, batteryLow, signalText);
   if (strcmp(key, lastStatusKey) == 0) return;
   bool wasDriving = strncmp(lastStatusKey, "drive|", 6) == 0;
-  if (wasDriving && millis() - lastDraw < 500) return;  // each redraw delays a packet, so not too often
+  if (wasDriving && millis() - lastDraw < 1000) return;  // each redraw delays a packet, so not too often
   lastDraw = millis();
   strcpy(lastStatusKey, key);
 
@@ -127,6 +130,9 @@ void drawDriving(const char* channelText, int batteryMv, bool batteryLow, int si
   u8g2.setFontMode(1);
   drawHeader(batteryLow ? "LOW BATTERY" : "CONNECTED", "");
   drawSignal(bars);
+  u8g2.setDrawColor(0);
+  u8g2.drawStr(106 - u8g2.getStrWidth(signalText), 9, signalText);
+  u8g2.setDrawColor(1);
 
   // Battery symbol
   const int X = 4, Y = 20;
