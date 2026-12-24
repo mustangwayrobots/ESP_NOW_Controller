@@ -11,6 +11,7 @@ The car and the controller must run the same **protocol version**.
 - **Full stick is full speed in every direction.** The controller could not see the last part of the stick's travel on one side, so reverse and one steering direction could stay below full.
 - Speed grows smoothly from the edge of the Deadzone. Deadzone is now 80 by default (was 20). Controllers still set to 20 move to 80 once.
 - The stick reading is averaged, so the wheels are steadier.
+- **Pushing the stick forward drives the car forward with both wheels on Normal.** Before, both had to be set to Rev. A controller that is already set up is converted once, so its car keeps driving the same way: Rev becomes Normal, and Normal becomes Rev.
 - **Motor A dir** and **Motor B dir** are now called **Left wheel** and **Right wheel**. That is what they always changed, also with Swap motors on.
 - A changing signal number no longer holds up the driving for as long (about 6 ms instead of 25 ms, once a second).
 - Works with the current car firmware. Pairing and settings are kept.

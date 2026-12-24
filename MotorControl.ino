@@ -43,10 +43,11 @@ static int addStartPower(float speed, float topSpeed) {
 }
 
 // Writes one motor's speed (-255 to 255) into its two pins. Only one is ever on.
+// The car's motors are wired so that input 2 drives forward.
 static void setMotorPins(int speed, bool reversed, int &pin1, int &pin2) {
   if (reversed) speed = -speed;
-  pin1 = speed > 0 ?  speed : 0;
-  pin2 = speed < 0 ? -speed : 0;
+  pin1 = speed < 0 ? -speed : 0;
+  pin2 = speed > 0 ?  speed : 0;
 }
 
 static void fillPacket(int left, int right, bool weaponOn) {

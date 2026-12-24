@@ -181,7 +181,7 @@ Listed in menu order. Code uses the names in the `SettingId` list (for example `
 6. **Trim** scales one wheel by (1 − trim / 255): `Fwd trim` when throttle is positive, `Rev trim` when negative, none when only steering. It never changes a wheel's direction.
 7. **Acceleration limit.** Speeding up is limited to full scale in (100 − `Accel rate`)% of 1000 ms, measured in real time (time step capped at 50 ms). Slowing down is instant. Reversing passes through zero first. At 100% there is no limit.
 8. **Start power.** A wheel speed below 3 becomes 0. Any other speed is mapped from 0…top speed to `Start power`…top speed.
-9. **Pin values.** Positive speed goes to input 1 of the motor, negative to input 2. Then `Left wheel`, `Right wheel` and `Swap motors` are applied.
+9. **Pin values.** Positive speed goes to input 2 of the motor, negative to input 1. This matches how the motors of the V3 car are wired; V2 and V4 have not been checked. Then `Left wheel`, `Right wheel` and `Swap motors` are applied.
 10. **Weapon.** UP held: `Weapon on`. UP released: `Weapon off`.
 
 `SendData()` sets the drive packet header (`PKT_DRIVE`) and sends the 28 bytes to the car MAC held in RAM, unless the last packet is still being sent (Section 5). It does not touch flash.
@@ -241,7 +241,7 @@ All are named constants in `ConfigData.h`, except the pairing timings (top of `l
 All flash access is in `storage.ino`, namespace `rc-config`.
 
 - `set_N`: the settings, saved by position in the `SettingId` list. New settings must be added at the end of that list. Actions are not saved. On load, a value outside its range is replaced by its default.
-- `set_ver`: the settings version, now 3. When it is missing or lower, `upgradeSettings()` runs once. Below 2: a saved Rev trim changes sign, because it used to work the wrong way round, and an Accel rate of 50 (the old default) becomes 90. Below 3: a Deadzone of 20 (the old default) becomes 80.
+- `set_ver`: the settings version, now 3. When it is missing or lower, `upgradeSettings()` runs once. Below 2: a saved Rev trim changes sign, because it used to work the wrong way round, and an Accel rate of 50 (the old default) becomes 90. Below 3: a Deadzone of 20 (the old default) becomes 80, and saved wheel directions flip, because Normal and Reversed traded places. Directions that were never saved keep the new default.
 - `mac`: the car MAC as the text `xx:xx:xx:xx:xx:xx`. Read once at boot; anything else means not paired. Written only when pairing finds a different car.
 
 ## 12. Observations and Optimization Candidates
