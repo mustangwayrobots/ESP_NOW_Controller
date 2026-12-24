@@ -88,12 +88,13 @@ Severity is my estimate.
 | ID | Severity | Observation |
 | --- | --- | --- |
 | HC-1 | High | **Schematic 3 cannot read the horizontal joystick axis.** GPIO7 has no analog input on an ESP32-C3. In this controller the horizontal axis is the throttle. The press button works on either pin because it is digital. Safest fix: swap the two nets back to match schematics 1 and 2 (Horz on GPIO3, Sel on GPIO7). This is a board fix first, then a matching firmware revision. Please confirm which schematic you actually built. |
-| HC-2 | Medium | **No battery sense.** The controller cannot warn that its own cell is low. The only free analog pin is GPIO2, which is a boot strapping pin, so a divider there needs a check. A later board could add a divider on a different pin. |
+| HC-2 | Medium | **No battery sense.** The firmware can only guess that its own cell is almost empty, from the resting stick (Controller Firmware FSD 6.6). The only free analog pin is GPIO2, which is a boot strapping pin, so a divider there needs a check. A later board could add a divider on a different pin. |
 | HC-3 | Low | **3.3 V rail has two possible sources.** The LDO feeds the module's 3V3 pin while USB can also power the module. With the switch on and USB plugged in, two regulators feed the same rail. Check the module's documentation, or switch off while on USB. |
 | HC-4 | Medium | **Regulator part is unclear.** The symbol says HT7833 (3.3 V) but the part's manufacturer field says "78L05 TO92" (a 5 V part that cannot work from a 1S cell). Check the part actually fitted and its pin order. The same symbol is used on the car. |
 | HC-5 | Medium | **Charge current.** TP4056 modules usually default to 1 A, which is 2C for a 500 mAh cell. Check the module's programming resistor ("122" is about 1 A, "242" is about 500 mA). |
 | HC-6 | Low | **GPIO8 and GPIO20 are special pins.** GPIO8 (Select) is a boot strapping pin and may also be the module's LED pin. GPIO20 (buzzer) is the UART0 RX pin. Neither is a fault, but both matter if Serial or the LED are used. |
 | HC-7 | Low | **Resolved: OLED type.** The firmware drives a 128×64 SH1106, and every screen is drawn for that size. |
+| HC-9 | Low | **The buzzer pin has a pull-up at reset.** GPIO20 has a 45 kΩ pull-up until the firmware starts (ESP32-C3 datasheet), so Q1 can switch the buzzer on at power-up. A 10 kΩ resistor from the gate to ground fixes it. |
 | HC-8 | Low | **Capacitor values are not in the project** (U6 and any decoupling). Check the LDO datasheet for required input and output capacitors. |
 
 ## 8. Open Questions

@@ -19,7 +19,7 @@ static bool isRecent(unsigned long eventTime, unsigned long limitMs) {
   return eventTime != 0 && millis() - eventTime <= limitMs;
 }
 
-static bool stickAtRest() {
+bool stickAtRest() {
   return abs(stickThrottle - currentSettings[SET_ZERO_THROTTLE]) < STICK_REST_ZONE &&
          abs(stickSteer    - currentSettings[SET_ZERO_STEER])    < STICK_REST_ZONE;
 }
@@ -54,14 +54,14 @@ static void showConnected(const char* channelText, bool stickReady) {
     if (longGap || smoothMv == 0) { smoothMv = mv; smoothDbm = dbm; }
     smoothMv  = (smoothMv * 15 + mv) / 16;    // about 3 seconds
     smoothDbm = (smoothDbm * 3 + dbm) / 4;    // about 1 second
-    if (smoothMv < BATTERY_LOW_MV) batteryLow = smoothMv > 0;
+    if (smoothMv < BATTERY_LOW_MV) batteryLow = smoothMv >= BATTERY_PRESENT_MV;
     if (smoothMv > BATTERY_OK_MV)  batteryLow = false;
   }
 
   if (stickReady) {
     notReadySince = 0;
-    drawDriving(channelText, smoothMv, batteryLow, lroundf(smoothDbm));
-    if (batteryLow) beepEvery(10000, 600, 300);
+    drawDriving(channelText, smoothMv, batteryLow, controllerBatteryLow(), lroundf(smoothDbm));
+    if (batteryLow || controllerBatteryLow()) beepEvery(10000, 600, 300);
   } else {
     if (notReadySince == 0) notReadySince = millis();
     bool stuck = millis() - notReadySince > 3000;
@@ -71,6 +71,7 @@ static void showConnected(const char* channelText, bool stickReady) {
 
 void loopNormalMode() {
   readInputs();
+  savePower();
 
 #if DEBUG_SERIAL_OUTPUT
   static unsigned long lastDebugPrint = 0;

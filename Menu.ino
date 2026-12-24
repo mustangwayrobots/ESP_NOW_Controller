@@ -62,6 +62,12 @@ static void helpInput() {
   if (step != 0) showHelp((helpRow - step + MENU_ITEMS) % MENU_ITEMS);
 }
 
+// Back to the driving screen, nothing is saved
+void closeMenu() {
+  menuScreen = MENU_CLOSED;
+  screenInvalidate();
+}
+
 // Runs the menu for one pass. Returns true while it is open.
 bool ActiveMenu() {
   if (menuButton.pressed) {

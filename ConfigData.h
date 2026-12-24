@@ -35,9 +35,10 @@ const unsigned long LINK_TIMEOUT_MS          = 650;   // no reply (telemetry) fr
 const unsigned long CAR_RADIO_TIMEOUT_MS     = 500;   // no radio-level ACK for this long = car is off or out of range
 const unsigned long MISMATCH_SHOW_MS         = 2500;  // show "firmware mismatch" this long after the last mismatched packet
 
-// Car battery (one LiPo cell, measured while driving)
-const int  BATTERY_LOW_MV           = 3400;  // warn below this...
-const int  BATTERY_OK_MV            = 3500;  // ...until it is back above this
+// Car battery (one LiPo cell). The car sends the voltage without the dips from driving.
+const int  BATTERY_LOW_MV           = 3600;  // warn below this: about a tenth is left...
+const int  BATTERY_OK_MV            = 3700;  // ...until it is back above this
+const int  BATTERY_PRESENT_MV       = 2500;  // below this the car has no battery (it runs from USB)
 
 // Buttons
 const unsigned long BUTTON_RELEASE_MS = 30;    // a button counts as released after this long without contact
