@@ -6,7 +6,7 @@
 //   set_ver            which settings upgrade has been done (see upgradeSettings)
 //   mac                the paired car's MAC address, as text
 
-const int SETTINGS_VERSION = 2;
+const int SETTINGS_VERSION = 3;
 
 static void settingKey(int id, char* key, size_t len) {
   snprintf(key, len, "set_%d", id);
@@ -19,6 +19,10 @@ static void upgradeSettings(int savedVersion) {
     currentSettings[SET_REVERSE_TRIM] = -currentSettings[SET_REVERSE_TRIM];
     // Accel rate's default went from 50% to 90%. Move controllers still on the old default.
     if (currentSettings[SET_ACCEL_RATE] == 50) currentSettings[SET_ACCEL_RATE] = 90;
+  }
+  if (savedVersion < 3) {
+    // Deadzone's default went from 20 to 80, because small stick movements now move the car
+    if (currentSettings[SET_DEADZONE] == 20) currentSettings[SET_DEADZONE] = 80;
   }
 }
 

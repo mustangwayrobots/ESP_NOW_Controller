@@ -3,6 +3,18 @@
 All notable changes to the controller firmware. Newest first.
 The car and the controller must run the same **protocol version**.
 
+## Not released yet: finer stick control
+
+- **The car reacts to small stick movements.** New setting **Start power** (10%) gives the motors the push they need to start turning. Raise it until a tiny push makes the car creep.
+- **Turning on the spot starts much sooner** and needs less stick.
+- **Spinning follows the stick:** hold the stick button and push a little for a slow spin, all the way for a fast one. Before, the smallest movement was a full-speed spin.
+- **Full stick is full speed in every direction.** The controller could not see the last part of the stick's travel on one side, so reverse and one steering direction could stay below full.
+- Speed grows smoothly from the edge of the Deadzone. Deadzone is now 80 by default (was 20). Controllers still set to 20 move to 80 once.
+- The stick reading is averaged, so the wheels are steadier.
+- **Motor A dir** and **Motor B dir** are now called **Left wheel** and **Right wheel**. That is what they always changed, also with Swap motors on.
+- A changing signal number no longer holds up the driving for as long (about 6 ms instead of 25 ms, once a second).
+- Works with the current car firmware. Pairing and settings are kept.
+
 ## 2026-12-24
 
 ### Protocol version 3 (update the car at the same time)

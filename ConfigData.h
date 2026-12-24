@@ -18,8 +18,10 @@
 // ------------------------------------------------------------------------------
 // Stick and motors
 const int  STICK_FULL_RANGE         = 1800;  // ADC counts from stick center to full push
+const int  STICK_EDGE_MARGIN        = 50;    // full stick counts this far before the end of the ADC's range
 const int  DEADZONE_MIN             = 20;    // smallest deadzone allowed (matches the menu minimum)
-const int  MOTOR_MIN_PWM            = 15;    // motor commands smaller than this are sent as 0
+const int  MOTOR_MIN_SPEED          = 3;     // speeds (0-255) smaller than this are sent as 0
+const int  STICK_SAMPLES            = 4;     // stick readings to average each time, against noise
 const int  ACCEL_FULL_RAMP_MS       = 1000;  // stop-to-full-speed time when Accel rate is 0% (100% = no limit)
 const int  ACCEL_MAX_DT_MS          = 50;    // longest time step the ramp will use (so the first packet after a pause still starts gently)
 const int  STICK_REST_ZONE          = 400;   // "you let go of the stick" = within this many counts of center
