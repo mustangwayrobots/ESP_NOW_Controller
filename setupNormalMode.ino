@@ -20,6 +20,7 @@ volatile uint16_t carIdSeen = 0;
 volatile uint8_t carRefState = STATE_FREE;
 
 void setupNormalMode() {
+  loadRun();
   carPaired = readStoredMac(cachedCarMac);
   WiFi.mode(WIFI_STA);                       // the MAC address can only be read with Wi-Fi on
   uint8_t channel = getRadioChannel();

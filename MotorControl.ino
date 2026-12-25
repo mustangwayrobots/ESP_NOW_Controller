@@ -54,6 +54,8 @@ static void setMotorPins(int speed, bool reversed, int &pin1, int &pin2) {
   pin2 = speed > 0 ?  speed : 0;
 }
 
+int lastLeftSpeed = 0, lastRightSpeed = 0;
+
 static void fillPacket(int left, int right, bool weaponOn) {
   int a1, a2, b1, b2;
   setMotorPins(left,  currentSettings[SET_MOTOR_A_DIR], a1, a2);
@@ -67,9 +69,16 @@ static void fillPacket(int left, int right, bool weaponOn) {
   SendingData.weapon   = currentSettings[weaponOn ? SET_WEAPON_ON : SET_WEAPON_OFF];
 }
 
+// A replay: the two wheel speeds come from a recorded run. The weapon is always off.
+void calculateReplayValues(int left, int right) {
+  rampLeft = left; rampRight = right;
+  fillPacket(left, right, false);
+}
+
 // Motors off, weapon off. The next start is a soft start again.
 void calculateStopValues() {
   rampLeft = rampRight = 0;
+  lastLeftSpeed = lastRightSpeed = 0;
   fillPacket(0, 0, false);
 }
 
@@ -129,5 +138,7 @@ void calculateDriveValues(int rawThrottle, int rawSteer, bool spin, bool weaponO
   }
 
   // 6. Start power
-  fillPacket(addStartPower(rampLeft, topSpeed), addStartPower(rampRight, topSpeed), weaponOn);
+  lastLeftSpeed  = addStartPower(rampLeft, topSpeed);
+  lastRightSpeed = addStartPower(rampRight, topSpeed);
+  fillPacket(lastLeftSpeed, lastRightSpeed, weaponOn);
 }
