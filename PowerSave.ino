@@ -39,7 +39,6 @@ const float SUPPLY_RISE    = 0.01;      // 50% per second, once the stick is rea
 const float SUPPLY_LEARN   = 0.2;       // share of the difference, while the car is kept stopped
 
 bool triggerBlock = false;
-bool controllerIdle = false;         // the screen is dimmed: lights and rumble stay off
 static float batteryMv = 0;          // V5: smoothed battery voltage, 0 = not read yet
 static float supplyShare   = 1.0;    // estimate: the 3.3 V supply now, 1.0 = as at the calibration
 static int   stillChecks   = 0;
@@ -97,7 +96,7 @@ static void checkSupply(bool carMayMove) {
 #ifdef BATTERY_SENSE_PIN
   // Real battery voltage, smoothed. Under 2.5 V there is no battery: USB power only.
   static bool haveReading = false;
-  if (batteryPinReadable()) {   // not while the pin runs the rumble motor or just sent light data
+  {
     float mv = analogReadMilliVolts(BATTERY_SENSE_PIN) * (float)BATTERY_SENSE_DIVIDER;
     batteryMv = haveReading ? batteryMv + (mv - batteryMv) * 0.01 : mv;
     haveReading = true;
@@ -144,7 +143,6 @@ static void goToSleep() {
     }
   }
 
-  lightsOff();
   u8g2.setPowerSave(1);              // screen off
   esp_now_deinit();
   WiFi.mode(WIFI_OFF);
@@ -178,7 +176,6 @@ void savePower(bool carMayMove) {
   bool dim = idle >= DIM_AFTER_MS;
   if (dim != dimmed) u8g2.setContrast(dim ? 1 : 255);
   dimmed = dim;
-  controllerIdle = dim;
 
   // Never sleep with a computer connected: a sleeping ESP32 cannot be flashed
   if (idle >= SLEEP_AFTER_MS && !HWCDC::isPlugged()) {

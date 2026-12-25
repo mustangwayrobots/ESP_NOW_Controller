@@ -117,10 +117,10 @@ Draft, not built. Same screen, stick and charger as V2, plus two trigger buttons
 | RIGHT | `RIGHT_BUTTON_PIN` | GPIO7 (the old stick press pin; the stick press is gone) |
 | Left trigger (spin, help) | `SPIN_BUTTON_PIN` | GPIO8 |
 | Right trigger | `RIGHT_TRIGGER_PIN` | GPIO21 (1k in series) |
-| Battery voltage, lights data, rumble | `BATTERY_SENSE_PIN` | GPIO0 (analog input by default; divider 10k + 1k, so the pin sees battery / 11, 0 dB range) |
+| Battery voltage | `BATTERY_SENSE_PIN` | GPIO0 (analog input by default; divider 10k + 1k, so the pin sees battery / 11, 0 dB range) |
 
-GPIO0 sharing in the firmware (`Lights.ino`): idle = analog input (battery, read about 50 times a second, not within 10 ms of light data and not during a rumble); lights = about 0.15 ms of WS2812 data sent by the RMT hardware (the pin is handed over with `rmtInit` and given back with `rmtDeinit`), then back to analog; rumble = held HIGH, then the lights are sent again. Lights are off and rumble blocked while the screen is dimmed. Brightness is 40 of 255 (`LIGHT_BRIGHT`).
+GPIO0 only reads the battery: analog input, 0 dB range, read about 50 times a second and smoothed; the warning is below 3.6 V (back to normal above 3.7 V). A reading of 0 mV means no battery (USB only). The board has no lights and no rumble motor (Hog's decision, Dec 25).
 
-Triggers: left = spin (as the stick press), right = weapon (as UP). Either one held at power-on keeps the car stopped until it is let go. The weapon is still 0 degrees at power-on and when the signal is lost.
+Triggers: left = spin (as the stick press on V1/V2), right = weapon (as UP). The right trigger held at power-on keeps the car stopped until it is let go. The weapon is still 0 degrees at power-on and when the signal is lost.
 
-Untested on a real board: the power-on DOWN hold (GPIO2 is a strapping pin), light data (sent with the RMT hardware, handed the pin for about 0.15 ms each time), rumble and lights sharing GPIO0, and the radio power on HT7833 plus capacitor.
+Untested on a real board: the power-on DOWN hold (GPIO2 is a strapping pin), and the radio power on HT7833 plus capacitor.

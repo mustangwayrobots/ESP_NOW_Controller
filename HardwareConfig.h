@@ -10,7 +10,7 @@
  *   V1 = small booster board to the 5V pin, V2 = HT7833 regulator to the 3V3 pin.
  *
  * V5 is the new gamepad-shaped board: HT7833 regulator, two trigger buttons, a battery
- * reading on GPIO0 (which also drives the lights and the rumble motor), lights on GPIO0.
+ * reading on GPIO0.
  *
  * Adding a board, for example V5:
  *   1. Copy the V2 block below its last line, change its first line to
@@ -82,7 +82,7 @@
 
 #elif defined(HARDWARE_V5)
   #define BOARD_VERSION_STR "ESP32-C3 RC Controller V5"
-  #define BOARD_DESCRIPTION "Gamepad shape with two triggers, lights and a rumble motor"
+  #define BOARD_DESCRIPTION "Gamepad shape with a five-way pad and two triggers"
   #define DEBUG_SERIAL_OUTPUT false  // true: print raw stick readings to Serial
   #define OLED_SH1106_128X64
   #define OLED_SDA_PIN      5
@@ -99,8 +99,7 @@
   #define SPIN_BUTTON_PIN   8        // left trigger: spins the car; help and tune preview in the menu
   #define RIGHT_TRIGGER_PIN 21       // behind a 1k resistor, because the chip prints on this pin at start-up
   #define PIEZO_PIN         20
-  // GPIO0 does three jobs: battery voltage (analog input, the default), lights (WS2812 data)
-  // and rumble (held HIGH). In the RC firmware it stays an analog input.
+  // GPIO0 reads the battery voltage through a divider.
   #define BATTERY_SENSE_PIN     0
   #define BATTERY_SENSE_DIVIDER 11   // 10k + 1k: the pin sees battery voltage / 11 (0 dB range, up to 750 mV)
 
