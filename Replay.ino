@@ -73,9 +73,17 @@ bool anyInputTouched() {
 }
 
 // Menu action. Returns true if it started (the menu closes), false after showing why not.
+// A low battery (the car's or our own) puts LOW BATTERY on the screen over the replay screen, so no replay then
+static bool runBatteryLow() { return controllerBatteryLow() || lightCarLow; }
+
 bool startRun(bool record) {
   if (!carPaired || !carLinked()) {
     showStatus(record ? "RECORD" : "PLAY", "", "No car", "Connect the car first");
+    waitStopped(1500);
+    return false;
+  }
+  if (!record && runBatteryLow()) {
+    showStatus("PLAY", "", "Battery low", "Charge it first");
     waitStopped(1500);
     return false;
   }
@@ -140,6 +148,7 @@ bool runStep(bool linked, bool stickReady) {
   bool touched = (anyInputTouched() && now - runBegan > 500) || !stickAtRest();   // the press that started it may still be down
   if (!linked)               { stopRun("the car does not answer", true); return false; }
   if (touched)               { stopRun("touched", true);                 return false; }
+  if (runBatteryLow())       { stopRun("battery low", true);             return false; }
 #ifdef HAS_REFEREE
   if (carRefState != STATE_FREE) { stopRun("held by the referee", true); return false; }
 #endif
