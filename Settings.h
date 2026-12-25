@@ -35,6 +35,9 @@ enum SettingId {
   SET_CALIBRATE,       // 19 (menu action, nothing saved)
   SET_PAIR_CAR,        // 20 (menu action, nothing saved)
   SET_START_POWER,     // 21
+  SET_CLASS_CODE,      // 22
+  SET_MATCH_SECONDS,   // 23
+  SET_REFEREE,         // 24 (menu action, nothing saved)
   SETTING_COUNT        // always last: this is the number of settings
 };
 
@@ -87,6 +90,9 @@ constexpr Setting settingsTable[] = {
   {SET_WEAPON_OFF,    "Weapon off",      KIND_DEGREES,     0,  180,   0, "Weapon servo angle when UP is released."},
   // --- The controller ---
   {SET_POWER_ON_TUNE, "Startup tune",    KIND_TUNE,        0, NUM_SONGS - 1, 0, "Tune played at power on. Press the stick to hear it."},
+  {SET_CLASS_CODE,    "Class code",      KIND_NUMBER,      0,    9,   0, "0 = off. Use the same number as the teacher's referee controller."},
+  {SET_MATCH_SECONDS, "Match length",    KIND_SECONDS,    10,  600, 120, "Referee only: how long a match runs after the 3-2-1."},
+  {SET_REFEREE,       "Referee mode",    KIND_ACTION,      0,    0,   0, "Teacher: freeze or free every car of the class, or start a match."},
   {SET_PAIR_CAR,      "Pair a car",      KIND_ACTION,      0,    0,   0, "Pairs with a new car. Hold the car's bind button while turning it on."},
   {SET_DEFAULTS,      "Factory reset",   KIND_ACTION,      0,    0,   0, "Resets all settings. Pairing and stick calibration are kept."},
   {SET_INFO_HELP,     "Help",            KIND_ACTION,      0,    0,   0, "UP/DN turn pages. In the settings list, press the stick for help on an item."},

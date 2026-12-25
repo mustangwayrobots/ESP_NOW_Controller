@@ -3,6 +3,14 @@
 All notable changes to the controller firmware. Newest first.
 The car and the controller must run the same **protocol version**.
 
+## 2026-12-25 (idea prototype, protocol 4)
+
+### Class code, referee mode, car name (not tried on hardware)
+- Protocol version 4. Update the car and the controller together.
+- New settings: **Class code** (0 = off), **Match length**, and the action **Referee mode** for the teacher.
+- Referee mode: UP freezes every car of the class, DOWN frees them, SEL starts a match (3-2-1, GO, timer, freeze). Cars obey only if their controller has the same Class code.
+- When a car connects, the screen shows its colour and number ("Green 7") for 2.5 seconds, and on V4 the four lights show its colour. A frozen car shows FROZEN on the screen, purple lights and a buzz.
+
 ## 2026-12-25
 
 ### New board: controller V4 (not built or tested yet)

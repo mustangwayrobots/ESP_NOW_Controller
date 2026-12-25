@@ -48,6 +48,8 @@ static void showWaiting(const char* channelText) {
 }
 
 // Screen and sound while driving
+static unsigned long carNameUntil = 0;     // show the car's colour and number until this time
+
 static void showConnected(const char* channelText, bool stickReady) {
   static int  smoothMv = 0;          // battery and signal are averaged, so they do not flicker
   static float smoothDbm = 0;
@@ -70,6 +72,22 @@ static void showConnected(const char* channelText, bool stickReady) {
   lightSignalDbm = lroundf(smoothDbm);
   lightCarMv     = smoothMv;
   lightCarLow    = batteryLow;
+  lightCarId     = carIdSeen;
+  lightRefState  = carRefState;
+
+  // The teacher's referee comes first, then the car's name for a moment after connecting
+  if (carRefState != STATE_FREE) {
+    static const char* const text[] = {"", "FROZEN", "GET READY", "MATCH"};
+    static const char* const foot[] = {"", "Referee holds the car", "Wait for GO", "Drive!"};
+    showStatus("REFEREE", channelText, text[carRefState & 3], foot[carRefState & 3]);
+    return;
+  }
+  if (carIdSeen && stickReady && millis() < carNameUntil) {
+    char name[16];
+    snprintf(name, sizeof(name), "%s %d", CAR_COLOR_NAMES[carIdSeen & 7], carIdSeen >> 3);
+    showStatus("CONNECTED", channelText, name, "This is your car");
+    return;
+  }
 
   if (stickReady) {
     notReadySince = 0;
@@ -102,12 +120,27 @@ void loopNormalMode() {
   static unsigned long lastLinkedTime = 0;
   bool linked = carLinked();
   if (linked) lastLinkedTime = millis();
-  if (linked && !wasLinked) soundConnected();
+  if (linked && !wasLinked) {
+    soundConnected();
+    static uint8_t lastNamedCar = 0;                    // the name appears once per car, not at every dropout
+    if (carIdSeen != lastNamedCar) {
+      lastNamedCar = carIdSeen;
+      carNameUntil = lightShowIdUntil = millis() + 2500;
+    }
+  }
   if (!linked && wasLinked) soundLost();
   wasLinked = linked;
   if (linked && !wasLinkedForRumble) rumble(120);        // buzz when the car connects
   if (!linked && wasLinkedForRumble) rumble(300);        // longer when the link is lost
   wasLinkedForRumble = linked;
+  static uint8_t lastRefState = STATE_FREE;
+  if (linked && carRefState != lastRefState) {          // the referee did something
+    rumble(200);
+    if (carRefState == STATE_FROZEN) tone(PIEZO_PIN, 440, 300);
+    if (carRefState == STATE_MATCH)  { tone(PIEZO_PIN, 1760, 400); }
+    if (carRefState == STATE_FREE)   soundConnected();
+  }
+  lastRefState = linked ? carRefState : STATE_FREE;
   updateLights(linked);
 
   // --- 2. The stick must be let go once before the car may move. This is asked at

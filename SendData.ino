@@ -26,6 +26,7 @@ bool SendData() {
   setLongRange(cachedCarMac, longRange);
 
   setPacketHeader(SendingData, PKT_DRIVE);
+  SendingData.classCode = currentSettings[SET_CLASS_CODE];
   sendTime  = millis();
   radioBusy = true;                       // cleared by the send callback
   if (esp_now_send(cachedCarMac, (uint8_t *)&SendingData, sizeof(SendingData)) != ESP_OK) {

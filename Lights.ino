@@ -18,6 +18,9 @@
 int  lightSignalDbm = 0;       // what the car hears of us, in dBm
 int  lightCarMv     = 0;       // car battery, 0 = unknown
 bool lightCarLow    = false;
+uint8_t lightCarId  = 0;
+unsigned long lightShowIdUntil = 0;
+uint8_t lightRefState = STATE_FREE;
 
 #ifdef BATTERY_SENSE_PIN
 
@@ -101,7 +104,14 @@ void updateLights(bool linked) {
 
   uint8_t colors[LIGHT_COUNT][3] = {};
   bool blink = (now / 400) % 2;
-  if (!controllerIdle) {
+  if (linked && lightRefState == STATE_FROZEN) {              // held by the referee: all purple
+    for (int led = 0; led < LIGHT_COUNT; led++) setColor(colors, led, 160, 0, 255);
+  } else if (linked && lightRefState == STATE_COUNTDOWN) {    // match about to start: white blink
+    if ((now / 150) % 2) for (int led = 0; led < LIGHT_COUNT; led++) setColor(colors, led, 255, 255, 255);
+  } else if (linked && now < lightShowIdUntil) {              // just connected: the car's colour
+    const uint8_t *c = CAR_COLOR_RGB[lightCarId & 7];
+    for (int led = 0; led < LIGHT_COUNT; led++) setColor(colors, led, c[0], c[1], c[2]);
+  } else if (!controllerIdle) {
     // Signal: green strong, yellow so-so, red weak. Blue and slow when nobody answers.
     if (!linked) {
       uint8_t b = blink ? 255 : 40;
