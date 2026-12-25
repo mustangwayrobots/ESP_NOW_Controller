@@ -73,7 +73,7 @@ extern bool carPaired;                     // false if no car is saved in flash
 
 // Inputs.ino
 extern Button menuButton, selectButton, stickButton, upButton, downButton;
-extern Button leftTrigger, rightTrigger;   // only read on boards that have triggers (V4)
+extern Button leftTrigger, rightTrigger;   // only read on boards that have triggers (V5)
 extern int  stickThrottle;                 // raw ADC reading, forward/back stick
 extern int  stickSteer;                    // raw ADC reading, left/right stick
 
@@ -110,7 +110,7 @@ extern bool runAbortedNeedsRest;           // a replay was stopped by a touch: t
 extern int lastLeftSpeed, lastRightSpeed;  // what the last stick position asked of each wheel, -255 to 255
 void calculateReplayValues(int left, int right);
 
-// Lights and rumble (V4 only: Lights.ino). On other boards these do nothing.
+// Lights and rumble (V5 only: Lights.ino). On other boards these do nothing.
 void rumble(unsigned long ms);
 void updateLights(bool linked);
 void lightsOff();
@@ -132,4 +132,4 @@ extern bool hornRequested;                 // SEL is held: the car should beep s
 extern const char* const CAR_COLOR_NAMES[8];
 extern const uint8_t CAR_COLOR_RGB[8][3];
 void runReferee();                         // menu action: the teacher's screen
-const int LIGHT_COUNT = 4;    // lights on the V4 board (Lights.ino)
+const int LIGHT_COUNT = 4;    // lights on the V5 board (Lights.ino)
