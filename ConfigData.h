@@ -95,6 +95,7 @@ extern uint8_t bindDriveChannel;           // drive channel offered to the car w
 void rumble(unsigned long ms);
 void updateLights(bool linked);
 void lightsOff();
+int  controllerBatteryMv();
 void lightsService();   // ends a rumble on time during long waits
 extern bool triggerBlock;   // a trigger was held on a dimmed screen: ignore it until let go
 bool batteryPinReadable();

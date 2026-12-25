@@ -21,12 +21,16 @@ bool lightCarLow    = false;
 
 #ifdef BATTERY_SENSE_PIN
 
-// 0-255, about 16 percent. Low on purpose: it saves the battery and the 3.3 V regulator
-// (HT7833, 500 mA). No light shows more than two colors at once and white is never used, so all
-// four lights take at most about 16 mA. Budget on the 3.3 V rail, if the motor is on it:
-//   steady: radio burst 335 mA + rumble about 80 mA + lights 16 mA = about 430 mA (fits)
-//   motor start: 150-200 mA for a moment, which would reach 550 mA on top of a burst. That is
-//   why the rumble starts with a 60 ms soft start. The 470 uF capacitors cover what is left.
+// 0-255, about 16 percent. Low on purpose: it saves the battery. No light shows more than two
+// colors at once and white is never used, so all four lights take at most about 16 mA.
+// The lights run straight from the battery, not from the 3.3 V regulator, so they do not add to
+// its load. The regulator (HT7833, 500 mA) carries a radio burst (335 mA) and the rumble motor
+// (about 80 mA steady) = about 415 mA. The motor's start current (150-200 mA) could touch 550 mA
+// on top of a burst, so the rumble starts with a 60 ms soft start. The 470 uF capacitors cover the rest.
+// The lights are rated 3.7 V and up, so they switch off below LIGHTS_OFF_MV. The screen and the
+// buzzer carry the low battery warning (3.6 V) as before.
+const int           LIGHTS_OFF_MV    = 3700;
+const int           LIGHTS_ON_MV     = 3780;   // back on above this (no flicker at the edge)
 const uint8_t       LIGHT_BRIGHT     = 40;
 const unsigned long LIGHT_REFRESH_MS = 1000;   // send again at least this often, in case a light glitched
 const unsigned long LIGHT_QUIET_MS   = 10;     // no battery reading right after sending light data
@@ -126,7 +130,13 @@ void updateLights(bool linked) {
 
   uint8_t colors[LIGHT_COUNT][3] = {};
   bool blink = (now / 400) % 2;
-  if (!controllerIdle) {
+  static bool battWeak = false;
+  int mv = controllerBatteryMv();
+  if (mv > BATTERY_PRESENT_MV) {                 // no reading or USB only (no battery): lights stay on
+    if (mv < LIGHTS_OFF_MV) battWeak = true;
+    if (mv > LIGHTS_ON_MV)  battWeak = false;
+  } else battWeak = false;
+  if (!controllerIdle && !battWeak) {
     // Signal: green strong, yellow so-so, red weak. Blue and slow when nobody answers.
     if (!linked) {
       uint8_t b = blink ? 255 : 40;
