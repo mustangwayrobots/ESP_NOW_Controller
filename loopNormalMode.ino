@@ -48,6 +48,7 @@ static void showWaiting(const char* channelText) {
 }
 
 // Screen and sound while driving
+bool carBatteryLowSeen = false;
 static unsigned long carNameUntil = 0;     // show the car's colour and number until this time
 
 static void showConnected(const char* channelText, bool stickReady) {
@@ -69,11 +70,7 @@ static void showConnected(const char* channelText, bool stickReady) {
     if (smoothMv > BATTERY_OK_MV)  batteryLow = false;
   }
 
-  lightSignalDbm = lroundf(smoothDbm);
-  lightCarMv     = smoothMv;
-  lightCarLow    = batteryLow;
-  lightCarId     = carIdSeen;
-  lightRefState  = carRefState;
+  carBatteryLowSeen = batteryLow;
 
   // The teacher's referee comes first, then the car's name for a moment after connecting
   if (carRefState != STATE_FREE) {
@@ -90,6 +87,7 @@ static void showConnected(const char* channelText, bool stickReady) {
     return;
   }
 
+
   if (stickReady) {
     notReadySince = 0;
     drawDriving(channelText, smoothMv, batteryLow, controllerBatteryLow(), lroundf(smoothDbm));
@@ -103,7 +101,6 @@ static void showConnected(const char* channelText, bool stickReady) {
 
 void loopNormalMode() {
   static bool stickReady = false;    // the stick was let go, so the car may move (see 2)
-  static bool wasLinkedForRumble = false;
 
   readInputs();
   dashboardService();     // USB dashboard: only talks after the page says HELLO
@@ -127,23 +124,19 @@ void loopNormalMode() {
     static uint16_t lastNamedCar = 0;                    // the name appears once per car, not at every dropout
     if (carIdSeen != lastNamedCar) {
       lastNamedCar = carIdSeen;
-      carNameUntil = lightShowIdUntil = millis() + 2500;
+      carNameUntil = millis() + 2500;
     }
   }
   if (!linked && wasLinked) soundLost();
   wasLinked = linked;
-  if (linked && !wasLinkedForRumble) rumble(120);        // buzz when the car connects
-  if (!linked && wasLinkedForRumble) rumble(300);        // longer when the link is lost
-  wasLinkedForRumble = linked;
   static uint8_t lastRefState = STATE_FREE;
   if (linked && carRefState != lastRefState) {          // the referee did something
-    rumble(200);
     if (carRefState == STATE_FROZEN) tone(PIEZO_PIN, 440, 300);
     if (carRefState == STATE_MATCH)  { tone(PIEZO_PIN, 1760, 400); }
     if (carRefState == STATE_FREE)   soundConnected();
   }
   lastRefState = linked ? carRefState : STATE_FREE;
-  updateLights(linked);
+
 
   // --- 2. The stick must be let go once before the car may move. This is asked at
   //        power-on, after the menu, and after a long loss of signal, so the car
@@ -202,7 +195,6 @@ void loopNormalMode() {
   if (flipHeldSince && !flipDone && millis() - flipHeldSince >= FLIP_HOLD_MS && stickAtRest()) {
     flipDone = true;
     driveFlip = (driveFlip + 1) % 3;
-    rumble(120);
     tone(PIEZO_PIN, driveFlip ? 1200 : 800, 120);
     screenInvalidate();
   }
@@ -211,7 +203,6 @@ void loopNormalMode() {
   // The stick button or the left trigger spins the car. UP or the right trigger runs the weapon.
   bool spinHeld   = stickButton.down && !triggerBlock;
   bool weaponHeld = upButton.down || (rightTrigger.down && !triggerBlock);
-  if (stickReady && linked && ((rightTrigger.pressed && !triggerBlock) || upButton.pressed)) rumble(80);
   bool replaying = runStep(linked, stickReady);       // a saved run is driving the car
   if (replaying) {
     spinHeld = weaponHeld = false;
@@ -224,6 +215,7 @@ void loopNormalMode() {
     else            calculateStopValues();
     runRecordStep(stickReady);
   }
+
 
   bool active = SendingData.motor_A1 || SendingData.motor_A2 ||
                 SendingData.motor_B1 || SendingData.motor_B2 ||

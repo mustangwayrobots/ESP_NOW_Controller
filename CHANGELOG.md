@@ -9,7 +9,7 @@ The car and the controller must run the same **protocol version**.
 - Protocol version 4 (5 with the sounds below). Update the car and the controller together.
 - New settings: **Class code** (0 = off), **Match length**, and the action **Referee mode** for the teacher.
 - Referee mode: UP freezes every car of the class, DOWN frees them, SEL starts a match (3-2-1, GO, timer, freeze). Cars obey only if their controller has the same Class code.
-- When a car connects, the screen shows its colour and number ("Green 7") for 2.5 seconds, and on V5 the four lights show its colour. Frozen cars free themselves after 2 minutes at the most, and the teacher's screen shows the time left. A frozen car shows FROZEN on the screen, purple lights and a buzz. A freed car never jumps or fires: the stick and triggers must be let go once first. Referee mode needs SEL held for 2 seconds, and keeps repeating FREEZE while it is open.
+- When a car connects, the screen shows its colour and number ("Green 7") for 2.5 seconds. Frozen cars free themselves after 2 minutes at the most, and the teacher's screen shows the time left. A frozen car shows FROZEN on the screen, and a beep. A freed car never jumps or fires: the stick and triggers must be let go once first. Referee mode needs SEL held for 2 seconds, and keeps repeating FREEZE while it is open.
 - **Car sounds** setting (default Yes) and a **horn**: hold SEL while the car stands still and it beeps through its motors, so you can find it in a room full of cars.
 - Class code is 0 to 99.
 ## 2026-12-25 (idea prototype)
@@ -31,9 +31,7 @@ The car and the controller must run the same **protocol version**.
 ### New board: controller V5 (not built or tested yet)
 - Support for the new V5 controller (gamepad shape). It appears as V5 on the flasher.
 - **Left trigger spins the car** (like pressing the stick) and **right trigger runs the weapon** (like UP). The old buttons still work. Holding a trigger while switching on does not fire the weapon: let go of the stick and triggers first, as before.
-- **Four lights.** The first two show the radio signal: green is good, orange so-so, red weak, blue and blinking when the car does not answer. The last two show the battery of the car and the controller: green is fine, orange is getting low, red and blinking means charge it. They go off when the screen dims.
-- **Rumble:** a short buzz when the car connects, a firing buzz when you start the weapon, a longer one when the link is lost.
-- V5 reads its own battery and warns below 3.6 V (back to normal above 3.7 V), instead of guessing from the stick.
+- V5 has no lights and no rumble motor (dropped for cost and a clean case). It reads its own battery and warns below 3.6 V (back to normal above 3.7 V), instead of guessing from the stick.
 - **V5 has a five-way pad:** UP, DOWN, LEFT, RIGHT and OK. LEFT opens the menu and goes back, RIGHT and OK go in and save, UP and DOWN move and change. The left trigger spins the car and shows help in the menu, so V5 has no stick press. Screens say OK and LEFT instead of SEL and MENU.
 - No change for V1 and V2.
 

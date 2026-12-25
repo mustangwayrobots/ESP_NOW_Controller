@@ -74,7 +74,7 @@ bool anyInputTouched() {
 
 // Menu action. Returns true if it started (the menu closes), false after showing why not.
 // A low battery (the car's or our own) puts LOW BATTERY on the screen over the replay screen, so no replay then
-static bool runBatteryLow() { return controllerBatteryLow() || lightCarLow; }
+static bool runBatteryLow() { return controllerBatteryLow() || carBatteryLowSeen; }
 
 bool startRun(bool record) {
   if (!carPaired || !carLinked()) {
@@ -109,7 +109,6 @@ static void stopRun(const char* why, bool needRest) {
   runMode = RUN_OFF;
   runAbortedNeedsRest = needRest;
   tone(PIEZO_PIN, 440, 250);
-  rumble(150);
 }
 
 // Recording: call every pass of normal driving, after the stick was turned into wheel speeds.

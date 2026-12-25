@@ -110,19 +110,6 @@ extern bool runAbortedNeedsRest;           // a replay was stopped by a touch: t
 extern int lastLeftSpeed, lastRightSpeed;  // what the last stick position asked of each wheel, -255 to 255
 void calculateReplayValues(int left, int right);
 
-// Lights and rumble (V5 only: Lights.ino). On other boards these do nothing.
-void rumble(unsigned long ms);
-void updateLights(bool linked);
-void lightsOff();
-int  controllerBatteryMv();
-void lightsService();   // ends a rumble on time during long waits
-extern bool triggerBlock;   // a trigger was held on a dimmed screen: ignore it until let go
-bool batteryPinReadable();
-extern int  lightSignalDbm, lightCarMv;
-extern bool lightCarLow;
-extern uint16_t lightCarId;                // colour shown on the lights for a moment after connecting
-extern unsigned long lightShowIdUntil;
-extern uint8_t lightRefState;              // frozen / countdown shown on the lights
 extern bool controllerIdle;   // screen dimmed: nobody is using the controller
 // SendData.ino
 extern bool hornRequested;                 // SEL is held: the car should beep so it can be found
@@ -132,4 +119,7 @@ extern bool hornRequested;                 // SEL is held: the car should beep s
 extern const char* const CAR_COLOR_NAMES[8];
 extern const uint8_t CAR_COLOR_RGB[8][3];
 void runReferee();                         // menu action: the teacher's screen
-const int LIGHT_COUNT = 4;    // lights on the V5 board (Lights.ino)
+
+int  controllerBatteryMv();   // V5: battery in millivolts, 0 = not known
+extern bool triggerBlock;   // a trigger was held on a dimmed screen: ignore it until let go
+extern bool carBatteryLowSeen;             // the car reported a low battery (loopNormalMode.ino)
