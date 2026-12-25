@@ -151,6 +151,7 @@ void loopNormalMode() {
   // --- 3. Menu. While it is open the car is kept stopped. ---
   if (ActiveMenu()) {
     stickReady = false;
+    hornRequested = false;
     keepCarStopped();
     delay(10);
     return;
@@ -173,10 +174,13 @@ void loopNormalMode() {
   else        showWaiting(channelText);
 
   if (!carPaired) {
+    hornRequested = false;
     if (selectButton.pressed) restartIntoPairing();
     delay(1);
     return;                       // nobody to send to
   }
+
+  hornRequested = selectButton.down && stickReady && stickAtRest();   // SEL: the car beeps (find my car)
 
   // --- 5. Work out what to send ---
   // The stick button or the left trigger spins the car. UP or the right trigger runs the weapon.

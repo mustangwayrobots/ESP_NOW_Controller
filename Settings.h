@@ -38,6 +38,7 @@ enum SettingId {
   SET_CLASS_CODE,      // 22
   SET_MATCH_SECONDS,   // 23
   SET_REFEREE,         // 24 (menu action, nothing saved)
+  SET_CAR_SOUNDS,      // 25
   SETTING_COUNT        // always last: this is the number of settings
 };
 
@@ -91,6 +92,7 @@ constexpr Setting settingsTable[] = {
   // --- The controller ---
   {SET_POWER_ON_TUNE, "Startup tune",    KIND_TUNE,        0, NUM_SONGS - 1, 0, "Tune played at power on. Press the stick to hear it."},
   {SET_CLASS_CODE,    "Class code",      KIND_NUMBER,      0,   99,   0, "0 = off. Use the same number as the teacher's referee controller."},
+  {SET_CAR_SOUNDS,    "Car sounds",      KIND_YES_NO,      0,    1,   1, "The car hums through its motors when it connects. SEL is the horn."},
   {SET_MATCH_SECONDS, "Match length",    KIND_SECONDS,    10,  600, 120, "Referee only: how long a match runs after the 3-2-1."},
   {SET_REFEREE,       "Referee mode",    KIND_ACTION,      0,    0,   0, "Teacher: freeze or free every car of the class, or start a match."},
   {SET_PAIR_CAR,      "Pair a car",      KIND_ACTION,      0,    0,   0, "Pairs with a new car. Hold the car's bind button while turning it on."},

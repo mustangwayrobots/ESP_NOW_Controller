@@ -107,6 +107,9 @@ extern uint16_t lightCarId;                // colour shown on the lights for a m
 extern unsigned long lightShowIdUntil;
 extern uint8_t lightRefState;              // frozen / countdown shown on the lights
 extern bool controllerIdle;   // screen dimmed: nobody is using the controller
+// SendData.ino
+extern bool hornRequested;                 // SEL is held: the car should beep so it can be found
+
 // Referee.ino
 extern const char* const CAR_COLOR_NAMES[8];
 extern const uint8_t CAR_COLOR_RGB[8][3];
