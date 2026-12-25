@@ -6,6 +6,10 @@
  * Left wheel = motor A, right wheel = motor B, unless "Swap motors" is on.
  */
 
+// 0 = normal. 1 = the car lies on its roof (rolled over): left and right are mirrored.
+// 2 = the car landed on its other end: forward and back are swapped. Changed by holding DOWN.
+int driveFlip = 0;
+
 // Current speeds after the soft start, -255 to 255
 static float rampLeft = 0, rampRight = 0;
 static unsigned long lastRampTime = 0;
@@ -50,6 +54,8 @@ static void setMotorPins(int speed, bool reversed, int &pin1, int &pin2) {
   pin2 = speed > 0 ?  speed : 0;
 }
 
+int lastLeftSpeed = 0, lastRightSpeed = 0;
+
 static void fillPacket(int left, int right, bool weaponOn) {
   int a1, a2, b1, b2;
   setMotorPins(left,  currentSettings[SET_MOTOR_A_DIR], a1, a2);
@@ -63,9 +69,16 @@ static void fillPacket(int left, int right, bool weaponOn) {
   SendingData.weapon   = currentSettings[weaponOn ? SET_WEAPON_ON : SET_WEAPON_OFF];
 }
 
+// A replay: the two wheel speeds come from a recorded run. The weapon is always off.
+void calculateReplayValues(int left, int right) {
+  rampLeft = left; rampRight = right;
+  fillPacket(left, right, false);
+}
+
 // Motors off, weapon off. The next start is a soft start again.
 void calculateStopValues() {
   rampLeft = rampRight = 0;
+  lastLeftSpeed = lastRightSpeed = 0;
   fillPacket(0, 0, false);
 }
 
@@ -77,6 +90,8 @@ void calculateDriveValues(int rawThrottle, int rawSteer, bool spin, bool weaponO
   int centerSteer    = currentSettings[SET_ZERO_STEER];
   float throttle = stickPosition(centerThrottle - rawThrottle, centerThrottle);
   float steering = stickPosition(rawSteer - centerSteer, centerSteer);
+  if (driveFlip == 1) steering = -steering;      // flipped over: the wheels have changed sides
+  if (driveFlip == 2) throttle = -throttle;      // flipped end over end: the front is the back
 
   // 2. The fastest either wheel may turn, 0-255. Nothing below goes past it.
   float topSpeed = currentSettings[SET_MAX_SPEED] * 2.55f;
@@ -123,5 +138,7 @@ void calculateDriveValues(int rawThrottle, int rawSteer, bool spin, bool weaponO
   }
 
   // 6. Start power
-  fillPacket(addStartPower(rampLeft, topSpeed), addStartPower(rampRight, topSpeed), weaponOn);
+  lastLeftSpeed  = addStartPower(rampLeft, topSpeed);
+  lastRightSpeed = addStartPower(rampRight, topSpeed);
+  fillPacket(lastLeftSpeed, lastRightSpeed, weaponOn);
 }

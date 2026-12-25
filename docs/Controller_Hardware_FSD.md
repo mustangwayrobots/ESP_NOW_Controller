@@ -104,3 +104,23 @@ Severity is my estimate.
 2. What is U6, and its value (HC-8)?
 3. TP4056 programming resistor marking (HC-5).
 4. Do you want battery sense on the next board revision (HC-2)?
+
+## 9. Board V5 (gamepad shape, Dec 25, 2026; drawn as Board_V4B in EasyEDA)
+
+Draft, not built. Same screen, stick and charger as V2, plus two trigger buttons. The firmware supports it as `HARDWARE_V5`. Pins differ from V2 as follows (everything else is as V2):
+
+| Function | Macro | V5 |
+| --- | --- | --- |
+| Down button | `DOWN_BUTTON_PIN` | GPIO2 (was GPIO0) |
+| OK (was Select) | `SELECT_BUTTON_PIN` | GPIO9 (holding it at power-on = download mode, blank screen) |
+| LEFT (menu, back) | `MENU_BUTTON_PIN` | GPIO10 |
+| RIGHT | `RIGHT_BUTTON_PIN` | GPIO7 (the old stick press pin; the stick press is gone) |
+| Left trigger (spin, help) | `SPIN_BUTTON_PIN` | GPIO8 |
+| Right trigger | `RIGHT_TRIGGER_PIN` | GPIO21 (1k in series) |
+| Battery voltage | `BATTERY_SENSE_PIN` | GPIO0 (analog input by default; divider 10k + 1k, so the pin sees battery / 11, 0 dB range) |
+
+GPIO0 only reads the battery: analog input, 0 dB range, read about 50 times a second and smoothed; the warning is below 3.6 V (back to normal above 3.7 V). A reading of 0 mV means no battery (USB only). The board has no lights and no rumble motor (Hog's decision, Dec 25).
+
+Triggers: left = spin (as the stick press on V1/V2), right = weapon (as UP). The right trigger held at power-on keeps the car stopped until it is let go. The weapon is still 0 degrees at power-on and when the signal is lost.
+
+Untested on a real board: the power-on DOWN hold (GPIO2 is a strapping pin), and the radio power on HT7833 plus capacitor.

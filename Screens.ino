@@ -120,7 +120,7 @@ void drawDriving(const char* channelText, int batteryMv, bool batteryLow, bool r
 
   static unsigned long lastDraw = 0;
   char key[48], bodyKey[32];                           // the body is everything below the header
-  snprintf(bodyKey, sizeof(bodyKey), "drive|%s|%d|%d|%d|", channelText, tenths, batteryLow, remoteLow);
+  snprintf(bodyKey, sizeof(bodyKey), "drive|%s|%d|%d|%d|%d|", channelText, tenths, batteryLow, remoteLow, driveFlip);
   snprintf(key, sizeof(key), "%s%s", bodyKey, signalText);
   if (strcmp(key, lastStatusKey) == 0) return;
   bool wasDriving = strncmp(lastStatusKey, "drive|", 6) == 0;
@@ -131,7 +131,7 @@ void drawDriving(const char* channelText, int batteryMv, bool batteryLow, bool r
 
   u8g2.clearBuffer();
   u8g2.setFontMode(1);
-  drawHeader(batteryLow || remoteLow ? "LOW BATTERY" : "CONNECTED", "");
+  drawHeader(batteryLow || remoteLow ? "LOW BATTERY" : driveFlip == 1 ? "FLIPPED  L/R" : driveFlip == 2 ? "FLIPPED  F/B" : "CONNECTED", "");
   drawSignal(bars);
   u8g2.setDrawColor(0);
   u8g2.drawStr(106 - u8g2.getStrWidth(signalText), 9, signalText);
@@ -205,13 +205,13 @@ void drawEdit(int row, int value) {
   const Setting &s = settingsTable[row];
   char val[22];
   formatSettingValue(s.kind, value, val, sizeof(val), true);
-  const char* hint = "UP/DN change SEL=save";
+  const char* hint = "UP/DN change " BTN_OK "=save";
 
   switch (s.id) {
-    case SET_PAIR_CAR:      strcpy(val, "Pair now?"); hint = "SEL=yes MENU=cancel";   break;
-    case SET_DEFAULTS:      strcpy(val, "Reset?");    hint = "SEL=reset MENU=cancel"; break;
-    case SET_TEST_TRIM:     hint = "SEL=save + run test";                             break;
-    case SET_POWER_ON_TUNE: hint = "SEL=save STICK=play";                             break;
+    case SET_PAIR_CAR:      strcpy(val, "Pair now?"); hint = BTN_OK "=yes " BTN_BACK "=cancel";   break;
+    case SET_DEFAULTS:      strcpy(val, "Reset?");    hint = BTN_OK "=reset " BTN_BACK "=cancel"; break;
+    case SET_TEST_TRIM:     hint = BTN_OK "=save + run test";                             break;
+    case SET_POWER_ON_TUNE: hint = BTN_OK "=save " BTN_PLAY "=play";                             break;
     default: break;
   }
 

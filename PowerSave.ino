@@ -1,7 +1,9 @@
 // ==============================================================================
 // PowerSave.ino - Saving the controller's own battery
 // ==============================================================================
-// The controller has no wire to measure its battery, but two things give it away:
+// V5 measures its battery directly (see BATTERY_SENSE_PIN) and warns below 3.6 V (back to
+// normal above 3.7 V, the same as the car). The stick correction below is still used.
+// The other boards have no wire to measure their battery, but two things give it away:
 //   1. The stick. Its parts get the 3.3 V supply, and the chip measures them against
 //      a fixed voltage of its own. When the battery is almost empty the supply sinks,
 //      and BOTH stick readings sink with it, by the same share. That share is also used
@@ -36,10 +38,18 @@ const float SUPPLY_RISE    = 0.01;      // 50% per second, once the stick is rea
                                         // estimate (stick held at power-on) is then soon gone
 const float SUPPLY_LEARN   = 0.2;       // share of the difference, while the car is kept stopped
 
+bool triggerBlock = false;
+static float batteryMv = 0;          // V5: smoothed battery voltage, 0 = not read yet
 static float supplyShare   = 1.0;    // estimate: the 3.3 V supply now, 1.0 = as at the calibration
 static int   stillChecks   = 0;
 static bool  supplyLearned = false;
+bool controllerIdle = false;            // screen dimmed: nobody is using the controller
 static bool  controllerLow = false;
+
+// V5: battery in millivolts, 0 = unknown (not read yet, or no sense pin)
+int controllerBatteryMv() {
+  return (int)batteryMv;
+}
 
 bool controllerBatteryLow() {
   return controllerLow;
@@ -84,7 +94,19 @@ static void checkSupply(bool carMayMove) {
     supplyShare += change;
   }
 
+#ifdef BATTERY_SENSE_PIN
+  // Real battery voltage, smoothed. Under 2.5 V there is no battery: USB power only.
+  static bool haveReading = false;
+  {
+    float mv = analogReadMilliVolts(BATTERY_SENSE_PIN) * (float)BATTERY_SENSE_DIVIDER;
+    batteryMv = haveReading ? batteryMv + (mv - batteryMv) * 0.01 : mv;
+    haveReading = true;
+  }
+  bool batteryPresent = !haveReading || batteryMv > BATTERY_PRESENT_MV;   // not read yet: assume yes. 0 mV = no battery (USB only)
+  bool agreed = controllerLow ? !batteryPresent || batteryMv > BATTERY_OK_MV : batteryPresent && batteryMv < BATTERY_LOW_MV;   // true = time to switch the warning
+#else
   bool agreed = controllerLow ? supplyShare > SUPPLY_OK : supplyShare < SUPPLY_LOW;
+#endif
   if (!agreed) lastAgreed = millis();
   if (millis() - lastAgreed >= SUPPLY_HOLD_MS) {
     controllerLow = !controllerLow;
@@ -100,7 +122,8 @@ static void correctStick() {
 }
 
 static bool anyButtonDown() {
-  return menuButton.down || selectButton.down || stickButton.down || upButton.down || downButton.down;
+  return menuButton.down || selectButton.down || stickButton.down || upButton.down || downButton.down ||
+         rightButton.down || rightTrigger.down;
 }
 
 static bool touched() {
@@ -147,9 +170,14 @@ void savePower(bool carMayMove) {
   if (touched()) lastTouched = millis();
   unsigned long idle = millis() - lastTouched;
 
+#ifdef FIVE_BUTTONS
+  if (dimmed && (stickButton.down || rightTrigger.down)) triggerBlock = true;   // a bump that woke the screen is not a command
+  if (!stickButton.down && !rightTrigger.down) triggerBlock = false;
+#endif
   bool dim = idle >= DIM_AFTER_MS;
   if (dim != dimmed) u8g2.setContrast(dim ? 1 : 255);
   dimmed = dim;
+  controllerIdle = dim;                 // for the flip hold (loopNormalMode.ino)
 
   // Never sleep with a computer connected: a sleeping ESP32 cannot be flashed
   if (idle >= SLEEP_AFTER_MS && !HWCDC::isPlugged()) {

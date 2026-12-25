@@ -23,6 +23,12 @@
  *   The controller shows CONNECTED only while TELEMETRY keeps arriving,
  *   so CONNECTED means "the car is really listening to this controller".
  *
+ * Referee (a teacher's controller, to every car of the class on all three channels):
+ *   referee --REFEREE (broadcast, repeated every 100 ms for a while)--> all cars
+ *   A car obeys only if the packet's class code is not 0 and equals the class code
+ *   that its own controller puts in every DRIVE packet. The car reports what it is
+ *   doing in the telemetry (refState), so the student's controller can show it.
+ *
  * Long Range mode is a slower Espressif radio mode that reaches farther. Firmware
  * before version 3 cannot hear it. So pairing uses normal packets, and so does
  * everything a car or controller with other firmware must be able to hear:
@@ -36,14 +42,36 @@
 // Version 1: 25-byte packet with no version byte.
 // Version 2: 27-byte packet that starts with the version.
 // Version 3: Long Range mode, and the car reports how well it hears the controller.
-const uint8_t PROTOCOL_VERSION = 3;
+// Version 4: car colour and number, class code, and referee commands.
+// Version 5: car sounds (the sound field in the drive packet).
+const uint8_t PROTOCOL_VERSION = 5;
 
 enum PacketType : uint8_t {
   PKT_BIND_REQUEST = 0,  // controller -> everyone: "I want to pair"
   PKT_DRIVE        = 1,  // controller -> car: motor and weapon values
   PKT_BIND_ACK     = 2,  // car -> controller: "I heard you"
   PKT_BIND_CONFIRM = 3,  // controller -> car: "I heard you too, save me"
-  PKT_TELEMETRY    = 4   // car -> controller: battery and signal (also proves the car is listening)
+  PKT_TELEMETRY    = 4,  // car -> controller: battery and signal (also proves the car is listening)
+  PKT_REFEREE      = 5   // referee controller -> every car of the class (broadcast)
+};
+
+// Bits of the DRIVE packet's sound field
+const uint8_t SOUND_HORN    = 1;   // beep now, so this car can be found (only while the car stands still)
+const uint8_t SOUND_ALLOWED = 2;   // the car may make its own sounds (connected, low battery, match start)
+
+// What the referee asks (PKT_REFEREE, field refCommand)
+enum RefCommand : uint8_t {
+  REF_FREEZE  = 1,   // stop and stay stopped, until REF_RELEASE or for at most 2 minutes (matchId = number of this freeze, refGoMs = time left in 10 ms units)
+  REF_RELEASE = 2,   // drive freely again
+  REF_MATCH   = 3    // stay stopped for refGoMs, then drive for refMatchSec seconds, then freeze
+};
+
+// What the car is doing (PKT_TELEMETRY, field refState)
+enum RefState : uint8_t {
+  STATE_FREE      = 0,   // drives as the stick says
+  STATE_FROZEN    = 1,   // held by the referee
+  STATE_COUNTDOWN = 2,   // a match is about to start
+  STATE_MATCH     = 3    // a match is running
 };
 
 const uint8_t       BINDING_CHANNEL     = 1;    // pairing always happens on this Wi-Fi channel
@@ -58,6 +86,14 @@ struct __attribute__((packed)) RC_Packet_Structure {
   int weapon;                   // DRIVE: servo angle 0-180
   int battery;                  // TELEMETRY: car battery in millivolts
   int8_t signal;                // TELEMETRY: how strongly the car hears the controller, in dBm
+  uint16_t carId;               // TELEMETRY: colour (low 3 bits) and number (the rest, 1 to 999), made from the car's MAC
+  uint8_t sound;                // DRIVE: SOUND_HORN while the "find my car" button is held, SOUND_ALLOWED if car sounds are on
+  uint8_t classCode;            // DRIVE and REFEREE: 0 = no class, 1 to 99
+  uint8_t refCommand;           // REFEREE: one of RefCommand
+  uint8_t refState;             // TELEMETRY: one of RefState
+  uint8_t matchId;              // REFEREE: changes with every new match or freeze, so a late copy cannot start it again
+  uint16_t refGoMs;             // REFEREE (REF_MATCH): time until GO, in milliseconds
+  uint16_t refMatchSec;         // REFEREE (REF_MATCH): length of the match, in seconds
 };
 
 // True if the received bytes are a packet in THIS protocol version

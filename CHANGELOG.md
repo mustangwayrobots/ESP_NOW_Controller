@@ -3,6 +3,38 @@
 All notable changes to the controller firmware. Newest first.
 The car and the controller must run the same **protocol version**.
 
+## 2026-12-25 (idea prototype, protocol 4)
+
+### Class code, referee mode, car name (not tried on hardware)
+- Protocol version 4 (5 with the sounds below). Update the car and the controller together.
+- New settings: **Class code** (0 = off), **Match length**, and the action **Referee mode** for the teacher.
+- Referee mode: UP freezes every car of the class, DOWN frees them, SEL starts a match (3-2-1, GO, timer, freeze). Cars obey only if their controller has the same Class code.
+- When a car connects, the screen shows its colour and number ("Green 7") for 2.5 seconds. Frozen cars free themselves after 2 minutes at the most, and the teacher's screen shows the time left. A frozen car shows FROZEN on the screen, and a beep. A freed car never jumps or fires: the stick and triggers must be let go once first. Referee mode needs SEL held for 2 seconds, and keeps repeating FREEZE while it is open.
+- **Car sounds** setting (default Yes) and a **horn**: hold SEL while the car stands still and it beeps through its motors, so you can find it in a room full of cars.
+- Class code is 0 to 99.
+## 2026-12-25 (idea prototype)
+
+### Flipped car driving (not tried on hardware)
+- Hold **DOWN** for about half a second while the stick rests to change how the stick drives: normal, **FLIPPED L/R** (a car on its roof: left and right are mirrored), **FLIPPED F/B** (landed on its end: forward and back are swapped), normal again. A buzz and a beep confirm, and the screen header says which mode is on. It resets when the controller is switched off.
+## 2026-12-25 (idea prototype)
+
+### Record and replay a run (not tried on hardware)
+- New menu items **Record a run** and **Play the run**. Record: drive a route (up to 30 seconds), press SEL to finish. The two wheel speeds are saved, so the run survives switching off. Play: 3 seconds with hands off, then the car drives the route by itself.
+- A replaying car stops at once, and you must let go before driving on, if the stick moves, any button or trigger is pressed, or the car stops answering. The weapon is never recorded and never moves during a replay. A replay never goes faster than the Max speed setting, and a damaged saved run is thrown away.
+
+## 2026-12-25
+
+### Browser dashboard (draft, not on the student site)
+- With the controller plugged in by USB, a web page (`flash/dashboard.html`, Chrome or Edge) shows live signal strength, both batteries, the stick and the motor power as graphs, lets you change settings with sliders, and records test drives to compare. It cannot drive the car or fire the weapon. It has a demo mode with made-up data.
+- The controller prints nothing extra until the page asks for it.
+
+### New board: controller V5 (not built or tested yet)
+- Support for the new V5 controller (gamepad shape). It appears as V5 on the flasher.
+- **Left trigger spins the car** (like pressing the stick) and **right trigger runs the weapon** (like UP). The old buttons still work. Holding a trigger while switching on does not fire the weapon: let go of the stick and triggers first, as before.
+- V5 has no lights and no rumble motor (dropped for cost and a clean case). It reads its own battery and warns below 3.6 V (back to normal above 3.7 V), instead of guessing from the stick.
+- **V5 has a five-way pad:** UP, DOWN, LEFT, RIGHT and OK. LEFT opens the menu and goes back, RIGHT and OK go in and save, UP and DOWN move and change. The left trigger spins the car and shows help in the menu, so V5 has no stick press. Screens say OK and LEFT instead of SEL and MENU.
+- No change for V1 and V2.
+
 ## 2026-12-24
 
 ### Battery and power
