@@ -107,7 +107,8 @@ extern uint16_t lightCarId;                // colour shown on the lights for a m
 extern unsigned long lightShowIdUntil;
 extern uint8_t lightRefState;              // frozen / countdown shown on the lights
 extern bool controllerIdle;   // screen dimmed: nobody is using the controller
-// Referee.ino
+// Referee.ino (other tabs test HAS_REFEREE to know that carRefState exists)
+#define HAS_REFEREE
 extern const char* const CAR_COLOR_NAMES[8];
 extern const uint8_t CAR_COLOR_RGB[8][3];
 void runReferee();                         // menu action: the teacher's screen
