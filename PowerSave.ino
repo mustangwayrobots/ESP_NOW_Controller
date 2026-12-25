@@ -1,7 +1,7 @@
 // ==============================================================================
 // PowerSave.ino - Saving the controller's own battery
 // ==============================================================================
-// V4 measures its battery directly (see BATTERY_SENSE_PIN) and warns below 3.6 V (back to
+// V5 measures its battery directly (see BATTERY_SENSE_PIN) and warns below 3.6 V (back to
 // normal above 3.7 V, the same as the car). The stick correction below is still used.
 // The other boards have no wire to measure their battery, but two things give it away:
 //   1. The stick. Its parts get the 3.3 V supply, and the chip measures them against
@@ -40,13 +40,13 @@ const float SUPPLY_LEARN   = 0.2;       // share of the difference, while the ca
 
 bool triggerBlock = false;
 bool controllerIdle = false;         // the screen is dimmed: lights and rumble stay off
-static float batteryMv = 0;          // V4: smoothed battery voltage, 0 = not read yet
+static float batteryMv = 0;          // V5: smoothed battery voltage, 0 = not read yet
 static float supplyShare   = 1.0;    // estimate: the 3.3 V supply now, 1.0 = as at the calibration
 static int   stillChecks   = 0;
 static bool  supplyLearned = false;
 static bool  controllerLow = false;
 
-// V4: battery in millivolts, 0 = unknown (not read yet, or no sense pin)
+// V5: battery in millivolts, 0 = unknown (not read yet, or no sense pin)
 int controllerBatteryMv() {
   return (int)batteryMv;
 }

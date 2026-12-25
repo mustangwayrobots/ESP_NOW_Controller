@@ -9,7 +9,7 @@
  * V1 and V2 use the same pins. They differ in how the battery feeds the ESP32:
  *   V1 = small booster board to the 5V pin, V2 = HT7833 regulator to the 3V3 pin.
  *
- * V4 is the new gamepad-shaped board: HT7833 regulator, two trigger buttons, a battery
+ * V5 is the new gamepad-shaped board: HT7833 regulator, two trigger buttons, a battery
  * reading on GPIO0 (which also drives the lights and the rumble motor), lights on GPIO0.
  *
  * Adding a board, for example V5:
@@ -25,8 +25,8 @@
  */
 #pragma once
 
-#if (defined(HARDWARE_V1) + defined(HARDWARE_V2) + defined(HARDWARE_V4)) > 1
-  #error "Pick only one board: HARDWARE_V1, HARDWARE_V2 or HARDWARE_V4"
+#if (defined(HARDWARE_V1) + defined(HARDWARE_V2) + defined(HARDWARE_V5)) > 1
+  #error "Pick only one board: HARDWARE_V1, HARDWARE_V2 or HARDWARE_V5"
 #endif
 
 #if defined(HARDWARE_V1)
@@ -61,8 +61,8 @@
   #define DOWN_BUTTON_PIN   0
   #define PIEZO_PIN         20
 
-#elif defined(HARDWARE_V4)
-  #define BOARD_VERSION_STR "ESP32-C3 RC Controller V4"
+#elif defined(HARDWARE_V5)
+  #define BOARD_VERSION_STR "ESP32-C3 RC Controller V5"
   #define BOARD_DESCRIPTION "Gamepad shape with two triggers, lights and a rumble motor"
   #define DEBUG_SERIAL_OUTPUT false  // true: print raw stick readings to Serial
   #define OLED_SH1106_128X64
@@ -72,12 +72,10 @@
   #define JOYSTICK_STEER_PIN    4    // left/right
   #define SPIN_BUTTON_PIN   7        // pressing the stick
   #define MENU_BUTTON_PIN   10
-  #define SELECT_BUTTON_PIN 8
+  #define SELECT_BUTTON_PIN 9        // holding it at power-on puts the chip in download mode (blank screen)
   #define UP_BUTTON_PIN     1
   #define DOWN_BUTTON_PIN   2        // read at start-up: holding it while switching on must not stop the boot
-  #define LEFT_TRIGGER_PIN  9        // holding it at power-on puts the chip in download mode.
-                             // To avoid that, swap the two numbers: LEFT_TRIGGER_PIN 8 and SELECT_BUTTON_PIN 9
-                             // (needs a board change too: nothing in the firmware depends on which is which)
+  #define LEFT_TRIGGER_PIN  8        // (GPIO8 is a strapping pin too, but harmless on its own at power-on)
   #define RIGHT_TRIGGER_PIN 21       // behind a 1k resistor, because the chip prints on this pin at start-up
   #define PIEZO_PIN         20
   // GPIO0 does three jobs: battery voltage (analog input, the default), lights (WS2812 data)
