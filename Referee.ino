@@ -49,16 +49,6 @@ static void refereeScreen(const char *big, const char *foot) {
   showStatus("REFEREE", right, big, foot);
 }
 
-// Sends the same command for a while, so every car hears it
-static void shout(uint8_t command, const char *big) {
-  unsigned long start = millis();
-  while (millis() - start < REFEREE_SHOUT_MS) {
-    refereeScreen(big, "Sending...");
-    sendReferee(command, 0, 0, 0);
-    delay(REFEREE_REPEAT_MS);
-  }
-}
-
 // A light guard against pressing it by accident (or for fun): SEL must be held for 2 seconds.
 // It is not a lock. A student who knows the class code can still do it, so the teacher's
 // controller should be the only one that is used for it, and a frozen car frees itself.
@@ -75,6 +65,7 @@ static bool heldLongEnough() {
   return false;
 }
 
+// The teacher's screen. One loop, one pass every 10 ms, so no button press is missed.
 void runReferee() {
   if (!heldLongEnough()) return;
   if (currentSettings[SET_CLASS_CODE] == 0) {
@@ -82,48 +73,69 @@ void runReferee() {
     waitStopped(1800);
     return;
   }
-  uint8_t matchId = (uint8_t)(esp_random() & 0xFF);
+  static uint8_t matchId = 0;
+  if (matchId == 0) matchId = (uint8_t)(esp_random() & 0xFF);
   Serial.printf("[REF] Referee mode, class %d\n", currentSettings[SET_CLASS_CODE]);
+
+  bool inMatch = false;                 // 3-2-1 or the match is running
+  unsigned long goAt = 0, endAt = 0;
+  int lastShown = -1;
+  bool frozenMode = false;              // the cars were told to freeze: keep telling them
+  uint8_t shoutCommand = 0;             // FREEZE or RELEASE, repeated until shoutUntil
+  const char *shoutText = "";
+  unsigned long shoutUntil = 0, lastSend = 0;
+
+  auto startShout = [&](uint8_t command, const char *text) {
+    shoutCommand = command; shoutText = text; shoutUntil = millis() + REFEREE_SHOUT_MS; lastSend = 0;
+    frozenMode = (command == REF_FREEZE);
+    inMatch = false;
+  };
 
   while (true) {
     readInputs();
-    if (menuButton.pressed) break;
-    if (upButton.pressed)   { tone(PIEZO_PIN, 440, 300); shout(REF_FREEZE,  "FROZEN"); continue; }
-    if (downButton.pressed) { tone(PIEZO_PIN, 1319, 150); shout(REF_RELEASE, "FREE");   continue; }
+    unsigned long now = millis();
 
-    if (selectButton.pressed) {
-      matchId++;
-      unsigned long goAt  = millis() + COUNTDOWN_MS;
-      unsigned long endAt = goAt + 1000UL * currentSettings[SET_MATCH_SECONDS];
-      bool stopped = false;
-      int lastShown = -1;
-      while (!stopped && millis() < endAt) {
-        readInputs();
-        if (upButton.pressed || menuButton.pressed) { stopped = true; break; }
-        unsigned long now = millis();
-        if (now < goAt) {                                // 3, 2, 1
-          int n = (goAt - now + 999) / 1000;
-          char big[4]; snprintf(big, sizeof(big), "%d", n);
-          if (n != lastShown) { tone(PIEZO_PIN, 880, 120); lastShown = n; }
-          refereeScreen(big, "UP = cancel");
-          sendReferee(REF_MATCH, matchId, goAt - now, currentSettings[SET_MATCH_SECONDS]);
-        } else {                                          // the match
-          if (lastShown != 0) { tone(PIEZO_PIN, 1760, 500); lastShown = 0; }
-          unsigned long left = (endAt - now + 999) / 1000;
-          char big[8]; snprintf(big, sizeof(big), "%lu:%02lu", left / 60, left % 60);
-          refereeScreen(big, "UP = freeze all");
-          static unsigned long lastCall = 0;              // late cars are still told, at a slower beat
-          if (now - lastCall >= 400) { lastCall = now; sendReferee(REF_MATCH, matchId, 0, (uint16_t)left); }
-        }
-        delay(REFEREE_REPEAT_MS);
+    if (inMatch) {
+      if (upButton.pressed || menuButton.pressed) {          // cancel: freeze everybody
+        tone(PIEZO_PIN, 440, 600);
+        startShout(REF_FREEZE, "FROZEN");
+      } else if (now >= endAt) {
+        tone(PIEZO_PIN, 440, 600);
+        startShout(REF_FREEZE, "TIME UP");
+      } else if (now < goAt) {                               // 3, 2, 1
+        int n = (goAt - now + 999) / 1000;
+        char big[4]; snprintf(big, sizeof(big), "%d", n);
+        if (n != lastShown) { tone(PIEZO_PIN, 880, 120); lastShown = n; }
+        refereeScreen(big, "UP = cancel");
+        if (now - lastSend >= REFEREE_REPEAT_MS) { lastSend = now; sendReferee(REF_MATCH, matchId, goAt - now, currentSettings[SET_MATCH_SECONDS]); }
+      } else {                                               // the match
+        if (lastShown != 0) { tone(PIEZO_PIN, 1760, 500); lastShown = 0; }
+        unsigned long left = (endAt - now + 999) / 1000;
+        char big[8]; snprintf(big, sizeof(big), "%lu:%02lu", left / 60, left % 60);
+        refereeScreen(big, "UP = freeze all");
+        if (now - lastSend >= 400) { lastSend = now; sendReferee(REF_MATCH, matchId, 0, (uint16_t)left); }   // for late cars
       }
-      tone(PIEZO_PIN, 440, 600);
-      shout(REF_FREEZE, stopped ? "FROZEN" : "TIME UP");   // the cars also freeze by themselves
-      continue;
+    } else {
+      if (menuButton.pressed) break;
+      if (upButton.pressed)   { tone(PIEZO_PIN, 440, 300);  startShout(REF_FREEZE,  "FROZEN"); }
+      if (downButton.pressed) { tone(PIEZO_PIN, 1319, 150); startShout(REF_RELEASE, "FREE"); }
+      if (selectButton.pressed) {
+        matchId++;
+        if (matchId == 0) matchId = 1;
+        frozenMode = false; shoutUntil = 0; inMatch = true; lastShown = -1; lastSend = 0;
+        goAt  = now + COUNTDOWN_MS;
+        endAt = goAt + 1000UL * currentSettings[SET_MATCH_SECONDS];
+      } else if (now < shoutUntil) {                         // freeze or free, said again and again
+        refereeScreen(shoutText, "Sending...");
+        if (now - lastSend >= REFEREE_REPEAT_MS) { lastSend = now; sendReferee(shoutCommand, 0, 0, 0); }
+      } else {                                               // waiting
+        if (frozenMode && now - lastSend >= 1000) {          // a car that was switched off and on freezes again
+          lastSend = now;
+          sendReferee(REF_FREEZE, 0, 0, 0);
+        }
+        refereeScreen(frozenMode ? "FROZEN" : "READY", (now / 2000) % 2 ? "SEL=match MENU=exit" : "UP=freeze DN=free");
+      }
     }
-
-    // Idle: the two help lines take turns
-    refereeScreen("READY", (millis() / 2000) % 2 ? "SEL=match MENU=exit" : "UP=freeze DN=free");
     delay(10);
   }
   screenInvalidate();

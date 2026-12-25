@@ -16,7 +16,7 @@ volatile int carProtocol = 0;
 volatile int carBatteryMv = 0;
 volatile int carSignalDbm = 0;
 volatile bool radioBusy = false;
-volatile uint8_t carIdSeen = 0;
+volatile uint16_t carIdSeen = 0;
 volatile uint8_t carRefState = STATE_FREE;
 
 void setupNormalMode() {

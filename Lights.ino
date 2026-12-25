@@ -18,7 +18,7 @@
 int  lightSignalDbm = 0;       // what the car hears of us, in dBm
 int  lightCarMv     = 0;       // car battery, 0 = unknown
 bool lightCarLow    = false;
-uint8_t lightCarId  = 0;
+uint16_t lightCarId = 0;
 unsigned long lightShowIdUntil = 0;
 uint8_t lightRefState = STATE_FREE;
 

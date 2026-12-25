@@ -7,6 +7,8 @@
 // Sends SendingData to the paired car. Returns false if the radio is still busy
 // with the last packet: at the edge of the range it repeats a packet many times.
 // Waiting packets would pile up, and the car would then follow old stick positions.
+bool hornRequested = false;
+
 bool SendData() {
   static unsigned long sendTime = 0;
   if (radioBusy && millis() - sendTime < SEND_STUCK_MS) return false;
@@ -27,6 +29,7 @@ bool SendData() {
 
   setPacketHeader(SendingData, PKT_DRIVE);
   SendingData.classCode = currentSettings[SET_CLASS_CODE];
+  SendingData.sound = (currentSettings[SET_CAR_SOUNDS] ? SOUND_ALLOWED : 0) | (hornRequested ? SOUND_HORN : 0);
   sendTime  = millis();
   radioBusy = true;                       // cleared by the send callback
   if (esp_now_send(cachedCarMac, (uint8_t *)&SendingData, sizeof(SendingData)) != ESP_OK) {
@@ -43,6 +46,7 @@ void keepCarStopped() {
   static unsigned long lastStopSend = 0;
   if (millis() - lastStopSend < SEND_INTERVAL_IDLE_MS) return;
   calculateStopValues();
+  hornRequested = false;      // menus and messages: no horn
   if (SendData()) lastStopSend = millis();
 }
 
