@@ -30,24 +30,39 @@ bool runAbortedNeedsRest = false;
 
 bool runActive() { return runMode != RUN_OFF; }
 
+const uint8_t RUN_FORMAT = 1;                  // changes if the saved format ever changes
+
+// A check byte over the saved data, so a damaged or foreign "run" is thrown away
+static uint8_t runCheck(const uint8_t* data, size_t n) {
+  uint8_t sum = 0x5A;
+  for (size_t i = 0; i < n; i++) sum = (uint8_t)((sum << 1 | sum >> 7) ^ data[i]);
+  return sum;
+}
+
 void loadRun() {
   runCount = 0;
   preferences.begin("rc-config", true);
+  // Saved as: version byte, then left and right per sample, then a check byte
   size_t n = preferences.getBytesLength("run");
-  if (n >= 2 * RUN_MIN_SAMPLES && n <= 2 * RUN_MAX_SAMPLES && n % 2 == 0) {
-    uint8_t buf[2 * RUN_MAX_SAMPLES];
+  size_t data = n >= 2 ? n - 2 : 0;
+  if (data >= 2 * RUN_MIN_SAMPLES && data <= 2 * RUN_MAX_SAMPLES && data % 2 == 0) {
+    uint8_t buf[2 + 2 * RUN_MAX_SAMPLES];
     preferences.getBytes("run", buf, n);
-    runCount = n / 2;
-    for (int i = 0; i < runCount; i++) { runLeft[i] = (int8_t)buf[2 * i]; runRight[i] = (int8_t)buf[2 * i + 1]; }
+    if (buf[0] == RUN_FORMAT && buf[n - 1] == runCheck(buf + 1, data)) {
+      runCount = data / 2;
+      for (int i = 0; i < runCount; i++) { runLeft[i] = (int8_t)buf[1 + 2 * i]; runRight[i] = (int8_t)buf[2 + 2 * i]; }
+    }
   }
   preferences.end();
 }
 
 static void saveRun() {
-  uint8_t buf[2 * RUN_MAX_SAMPLES];
-  for (int i = 0; i < runCount; i++) { buf[2 * i] = (uint8_t)runLeft[i]; buf[2 * i + 1] = (uint8_t)runRight[i]; }
+  uint8_t buf[2 + 2 * RUN_MAX_SAMPLES];
+  buf[0] = RUN_FORMAT;
+  for (int i = 0; i < runCount; i++) { buf[1 + 2 * i] = (uint8_t)runLeft[i]; buf[2 + 2 * i] = (uint8_t)runRight[i]; }
+  buf[1 + 2 * runCount] = runCheck(buf + 1, 2 * runCount);
   preferences.begin("rc-config", false);
-  if (runCount >= RUN_MIN_SAMPLES) preferences.putBytes("run", buf, 2 * runCount);
+  if (runCount >= RUN_MIN_SAMPLES) preferences.putBytes("run", buf, 2 + 2 * runCount);
   else                             preferences.remove("run");
   preferences.end();
 }
@@ -149,7 +164,8 @@ bool runStep(bool linked, bool stickReady) {
   int frac = (int)(t % RUN_SAMPLE_MS);
   int left  = (runLeft[index]  * (RUN_SAMPLE_MS - frac) + runLeft[next]  * frac) / (int)RUN_SAMPLE_MS * 2;
   int right = (runRight[index] * (RUN_SAMPLE_MS - frac) + runRight[next] * frac) / (int)RUN_SAMPLE_MS * 2;
-  calculateReplayValues(left, right);
+  int top = (int)(currentSettings[SET_MAX_SPEED] * 2.55f);   // never faster than Max speed allows now
+  calculateReplayValues(constrain(left, -top, top), constrain(right, -top, top));
   return true;
 }
 
