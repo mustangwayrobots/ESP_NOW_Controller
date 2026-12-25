@@ -106,6 +106,7 @@ void loopNormalMode() {
   static bool wasLinkedForRumble = false;
 
   readInputs();
+  dashboardService();     // USB dashboard: only talks after the page says HELLO
   savePower(stickReady);
 
 #if DEBUG_SERIAL_OUTPUT
