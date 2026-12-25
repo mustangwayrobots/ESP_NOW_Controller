@@ -43,7 +43,8 @@
 // Version 2: 27-byte packet that starts with the version.
 // Version 3: Long Range mode, and the car reports how well it hears the controller.
 // Version 4: car colour and number, class code, and referee commands.
-const uint8_t PROTOCOL_VERSION = 4;
+// Version 5: car sounds (the sound field in the drive packet).
+const uint8_t PROTOCOL_VERSION = 5;
 
 enum PacketType : uint8_t {
   PKT_BIND_REQUEST = 0,  // controller -> everyone: "I want to pair"
@@ -53,6 +54,10 @@ enum PacketType : uint8_t {
   PKT_TELEMETRY    = 4,  // car -> controller: battery and signal (also proves the car is listening)
   PKT_REFEREE      = 5   // referee controller -> every car of the class (broadcast)
 };
+
+// Bits of the DRIVE packet's sound field
+const uint8_t SOUND_HORN    = 1;   // beep now, so this car can be found (only while the car stands still)
+const uint8_t SOUND_ALLOWED = 2;   // the car may make its own sounds (connected, low battery, match start)
 
 // What the referee asks (PKT_REFEREE, field refCommand)
 enum RefCommand : uint8_t {
@@ -82,6 +87,7 @@ struct __attribute__((packed)) RC_Packet_Structure {
   int battery;                  // TELEMETRY: car battery in millivolts
   int8_t signal;                // TELEMETRY: how strongly the car hears the controller, in dBm
   uint16_t carId;               // TELEMETRY: colour (low 3 bits) and number (the rest, 1 to 999), made from the car's MAC
+  uint8_t sound;                // DRIVE: SOUND_HORN while the "find my car" button is held, SOUND_ALLOWED if car sounds are on
   uint8_t classCode;            // DRIVE and REFEREE: 0 = no class, 1 to 99
   uint8_t refCommand;           // REFEREE: one of RefCommand
   uint8_t refState;             // TELEMETRY: one of RefState
