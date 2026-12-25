@@ -21,7 +21,10 @@ bool lightCarLow    = false;
 
 #ifdef BATTERY_SENSE_PIN
 
-const uint8_t       LIGHT_BRIGHT     = 40;     // 0-255. Low on purpose: it saves the battery
+// 0-255, about 16 percent. Low on purpose: it saves the battery and the HT7833 (500 mA) must also
+// carry radio bursts (335 mA) and the rumble start (150-200 mA). No light shows more than two
+// colors at once, so at most 4 lights x about 4 mA = 16 mA, and white is never used.
+const uint8_t       LIGHT_BRIGHT     = 40;
 const unsigned long LIGHT_REFRESH_MS = 1000;   // send again at least this often, in case a light glitched
 const unsigned long LIGHT_QUIET_MS   = 10;     // no battery reading right after sending light data
 
