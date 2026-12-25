@@ -141,10 +141,16 @@ void loopNormalMode() {
 
   // Flipped car: hold DOWN for about half a second to go on to the next way of driving
   // (normal, left/right mirrored, forward/back swapped). Standing still only.
+  // Only a hold that began with the stick at rest counts: not one that began while driving, and
+  // not the DOWN press that woke the controller (it is already held on the first pass).
   static unsigned long flipHeldSince = 0;
-  static bool flipDone = false;
+  static bool flipDone = false, firstPass = true;
   if (!downButton.down) { flipHeldSince = 0; flipDone = false; }
-  else if (flipHeldSince == 0) flipHeldSince = millis();
+  else if (flipHeldSince == 0) {
+    flipHeldSince = millis();
+    if (firstPass || !stickAtRest() || controllerIdle) flipDone = true;   // ignore this hold until DOWN is let go
+  }
+  firstPass = false;
   if (flipHeldSince && !flipDone && millis() - flipHeldSince >= FLIP_HOLD_MS && stickAtRest()) {
     flipDone = true;
     driveFlip = (driveFlip + 1) % 3;
