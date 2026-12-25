@@ -66,7 +66,7 @@
 
   <section class="card">
     <h2>Settings</h2>
-    <div class="note" style="margin-bottom:8px">Sliders change the controller right away, with the same limits as its menu. They are forgotten at power-off until you press <b>Save to controller</b>. Close the controller's menu first: changes are refused while it is open.</div>
+    <div class="note" style="margin-bottom:8px">Sliders change the controller right away, with the same limits as its menu. They are forgotten at power-off until you press <b>Save to controller</b>. Changes are refused while the controller's menu is open or the stick is pushed (they change the driving at once, so let go of the stick first). The weapon angles are not offered here.</div>
     <div class="settings" id="settings"><span class="note">Connect (or try the demo) to see the settings.</span></div>
     <div class="row" style="margin-top:10px"><button id="btnSave" disabled>Save to controller</button><span class="note" id="saveMsg"></span></div>
   </section>
@@ -295,8 +295,7 @@ function drawCompare() {
 const DEMO_SETTINGS = [
   [0,"Max speed",1,0,100,100,100],[3,"Accel rate",1,0,100,90,90],[21,"Start power",1,0,40,10,10],[4,"Steer rate",1,0,100,40,40],
   [5,"Steer expo",1,0,100,60,60],[6,"Spin speed",1,0,100,100,100],[1,"Fwd trim",2,-50,50,0,0],[2,"Rev trim",2,-50,50,0,0],
-  [13,"Deadzone",0,20,150,80,80],[7,"Left wheel",5,0,1,0,0],[8,"Right wheel",5,0,1,0,0],[9,"Swap motors",6,0,1,0,0],
-  [10,"Weapon on",3,0,180,180,180],[11,"Weapon off",3,0,180,0,0]];
+  [13,"Deadzone",0,20,150,80,80],[7,"Left wheel",5,0,1,0,0],[8,"Right wheel",5,0,1,0,0],[9,"Swap motors",6,0,1,0,0]];
 function demoStart() {
   startSession(true); t0 = performance.now();
   setStatus(true, "Demo (made-up data)");
