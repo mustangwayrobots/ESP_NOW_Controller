@@ -24,6 +24,10 @@ The car and the controller must run the same **protocol version**.
 
 ## 2026-12-25
 
+### Browser dashboard (draft, not on the student site)
+- With the controller plugged in by USB, a web page (`flash/dashboard.html`, Chrome or Edge) shows live signal strength, both batteries, the stick and the motor power as graphs, lets you change settings with sliders, and records test drives to compare. It cannot drive the car or fire the weapon. It has a demo mode with made-up data.
+- The controller prints nothing extra until the page asks for it.
+
 ### New board: controller V4 (not built or tested yet)
 - Support for the new V4 controller (gamepad shape). It appears as V4 on the flasher.
 - **Left trigger spins the car** (like pressing the stick) and **right trigger runs the weapon** (like UP). The old buttons still work. Holding a trigger while switching on does not fire the weapon: let go of the stick and triggers first, as before.
