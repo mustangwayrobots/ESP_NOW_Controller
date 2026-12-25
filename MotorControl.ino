@@ -6,6 +6,10 @@
  * Left wheel = motor A, right wheel = motor B, unless "Swap motors" is on.
  */
 
+// 0 = normal. 1 = the car lies on its roof (rolled over): left and right are mirrored.
+// 2 = the car landed on its other end: forward and back are swapped. Changed by holding DOWN.
+int driveFlip = 0;
+
 // Current speeds after the soft start, -255 to 255
 static float rampLeft = 0, rampRight = 0;
 static unsigned long lastRampTime = 0;
@@ -77,6 +81,8 @@ void calculateDriveValues(int rawThrottle, int rawSteer, bool spin, bool weaponO
   int centerSteer    = currentSettings[SET_ZERO_STEER];
   float throttle = stickPosition(centerThrottle - rawThrottle, centerThrottle);
   float steering = stickPosition(rawSteer - centerSteer, centerSteer);
+  if (driveFlip == 1) steering = -steering;      // flipped over: the wheels have changed sides
+  if (driveFlip == 2) throttle = -throttle;      // flipped end over end: the front is the back
 
   // 2. The fastest either wheel may turn, 0-255. Nothing below goes past it.
   float topSpeed = currentSettings[SET_MAX_SPEED] * 2.55f;
