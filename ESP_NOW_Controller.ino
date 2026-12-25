@@ -14,9 +14,9 @@
 #include <U8g2lib.h>
 #include "ConfigData.h"
 
-// --- Board choice: change HARDWARE_V1 below to HARDWARE_V2 for the V2 board ---
+// --- Board choice: change HARDWARE_V1 below to HARDWARE_V2 or HARDWARE_V4 for those boards ---
 // (A build that passes -DHARDWARE_Vx, like the GitHub flasher build, overrides this.)
-#if !defined(HARDWARE_V1) && !defined(HARDWARE_V2)
+#if !defined(HARDWARE_V1) && !defined(HARDWARE_V2) && !defined(HARDWARE_V4)
   #define HARDWARE_V1
 #endif
 #include "HardwareConfig.h" // Pin numbers and screen type per board
@@ -73,6 +73,13 @@ void setup() {
   pinMode(SPIN_BUTTON_PIN, INPUT_PULLUP);
   pinMode(UP_BUTTON_PIN, INPUT_PULLUP);
   pinMode(DOWN_BUTTON_PIN, INPUT_PULLUP);
+#ifdef LEFT_TRIGGER_PIN
+  pinMode(LEFT_TRIGGER_PIN, INPUT_PULLUP);
+  pinMode(RIGHT_TRIGGER_PIN, INPUT_PULLUP);
+#endif
+#ifdef BATTERY_SENSE_PIN
+  analogSetPinAttenuation(BATTERY_SENSE_PIN, ADC_0db);   // 0 to 750 mV: the battery divided by 11
+#endif
 
   loadSettings();
   readInputs();

@@ -1,7 +1,9 @@
 // ==============================================================================
 // PowerSave.ino - Saving the controller's own battery
 // ==============================================================================
-// The controller has no wire to measure its battery, but two things give it away:
+// V4 measures its battery directly (see BATTERY_SENSE_PIN) and warns below 3.6 V (back to
+// normal above 3.7 V, the same as the car). The stick correction below is still used.
+// The other boards have no wire to measure their battery, but two things give it away:
 //   1. The stick. Its parts get the 3.3 V supply, and the chip measures them against
 //      a fixed voltage of its own. When the battery is almost empty the supply sinks,
 //      and BOTH stick readings sink with it, by the same share. That share is also used
@@ -84,7 +86,16 @@ static void checkSupply(bool carMayMove) {
     supplyShare += change;
   }
 
+#ifdef BATTERY_SENSE_PIN
+  // Real battery voltage, smoothed. Under 2.5 V there is no battery: USB power only.
+  static float batteryMv = 0;
+  float mv = analogReadMilliVolts(BATTERY_SENSE_PIN) * (float)BATTERY_SENSE_DIVIDER;
+  batteryMv = batteryMv == 0 ? mv : batteryMv + (mv - batteryMv) * 0.01;
+  bool batteryPresent = batteryMv > BATTERY_PRESENT_MV;
+  bool agreed = controllerLow ? !batteryPresent || batteryMv > BATTERY_OK_MV : batteryPresent && batteryMv < BATTERY_LOW_MV;   // true = time to switch the warning
+#else
   bool agreed = controllerLow ? supplyShare > SUPPLY_OK : supplyShare < SUPPLY_LOW;
+#endif
   if (!agreed) lastAgreed = millis();
   if (millis() - lastAgreed >= SUPPLY_HOLD_MS) {
     controllerLow = !controllerLow;
@@ -100,7 +111,8 @@ static void correctStick() {
 }
 
 static bool anyButtonDown() {
-  return menuButton.down || selectButton.down || stickButton.down || upButton.down || downButton.down;
+  return menuButton.down || selectButton.down || stickButton.down || upButton.down || downButton.down ||
+         leftTrigger.down || rightTrigger.down;
 }
 
 static bool touched() {

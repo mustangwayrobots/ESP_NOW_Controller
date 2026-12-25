@@ -104,3 +104,16 @@ Severity is my estimate.
 2. What is U6, and its value (HC-8)?
 3. TP4056 programming resistor marking (HC-5).
 4. Do you want battery sense on the next board revision (HC-2)?
+
+## 9. Board V4 (gamepad shape, Dec 25, 2026)
+
+Draft, not built. Same screen, stick and charger as V2, plus two trigger buttons. The firmware supports it as `HARDWARE_V4`. Pins differ from V2 as follows (everything else is as V2):
+
+| Function | Macro | V4 |
+| --- | --- | --- |
+| Down button | `DOWN_BUTTON_PIN` | GPIO2 (was GPIO0) |
+| Left trigger | `LEFT_TRIGGER_PIN` | GPIO9 (holding it at power-on = download mode) |
+| Right trigger | `RIGHT_TRIGGER_PIN` | GPIO21 (1k in series) |
+| Battery voltage, lights data, rumble | `BATTERY_SENSE_PIN` | GPIO0 (analog input by default; divider 10k + 1k, so the pin sees battery / 11, 0 dB range) |
+
+The RC firmware keeps GPIO0 as an analog input: it reads the battery, warns below 3.6 V (clears above 3.7 V) and does not use the lights or rumble. The triggers are read and count as "somebody is using the controller" (they keep it awake) but do nothing else yet. Untested on a real board: the power-on DOWN hold (GPIO2 is a strapping pin), the rumble and lights sharing GPIO0, and the radio power on HT7833 plus capacitor.

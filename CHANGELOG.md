@@ -3,6 +3,14 @@
 All notable changes to the controller firmware. Newest first.
 The car and the controller must run the same **protocol version**.
 
+## 2026-12-25
+
+### New board: controller V4 (not built or tested yet)
+- Support for the new V4 controller (gamepad shape, two trigger buttons). It appears as V4 on the flasher.
+- V4 reads its own battery and warns below 3.6 V (back to normal above 3.7 V), instead of guessing from the stick.
+- The triggers keep the controller awake. They have no other job in the car firmware yet.
+- No change for V1 and V2.
+
 ## 2026-12-24
 
 ### Battery and power
