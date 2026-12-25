@@ -93,6 +93,7 @@ void runReferee() {
 
   while (true) {
     readInputs();
+    if (!inMatch) savePower(false);          // a forgotten referee controller dims, then sleeps. Not during a match.
     unsigned long now = millis();
 
     if (inMatch) {
