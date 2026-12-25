@@ -91,15 +91,5 @@ extern volatile bool carChosen;            // set by the loop: from now on bindi
 extern uint8_t bindingMac[6];              // MAC of the car with the strongest signal so far
 extern uint8_t bindDriveChannel;           // drive channel offered to the car while pairing
 
-// Lights and rumble (V5 only: Lights.ino). On other boards these do nothing.
-void rumble(unsigned long ms);
-void updateLights(bool linked);
-void lightsOff();
-int  controllerBatteryMv();
-void lightsService();   // ends a rumble on time during long waits
+int  controllerBatteryMv();   // V5: battery in millivolts, 0 = not known
 extern bool triggerBlock;   // a trigger was held on a dimmed screen: ignore it until let go
-bool batteryPinReadable();
-extern int  lightSignalDbm, lightCarMv;
-extern bool lightCarLow;
-extern bool controllerIdle;   // screen dimmed: nobody is using the controller
-const int LIGHT_COUNT = 4;    // lights on the V5 board (Lights.ino)

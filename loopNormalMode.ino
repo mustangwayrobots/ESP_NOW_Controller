@@ -67,10 +67,6 @@ static void showConnected(const char* channelText, bool stickReady) {
     if (smoothMv > BATTERY_OK_MV)  batteryLow = false;
   }
 
-  lightSignalDbm = lroundf(smoothDbm);
-  lightCarMv     = smoothMv;
-  lightCarLow    = batteryLow;
-
   if (stickReady) {
     notReadySince = 0;
     drawDriving(channelText, smoothMv, batteryLow, controllerBatteryLow(), lroundf(smoothDbm));
@@ -84,7 +80,6 @@ static void showConnected(const char* channelText, bool stickReady) {
 
 void loopNormalMode() {
   static bool stickReady = false;    // the stick was let go, so the car may move (see 2)
-  static bool wasLinkedForRumble = false;
 
   readInputs();
   savePower(stickReady);
@@ -105,10 +100,6 @@ void loopNormalMode() {
   if (linked && !wasLinked) soundConnected();
   if (!linked && wasLinked) soundLost();
   wasLinked = linked;
-  if (linked && !wasLinkedForRumble) rumble(120);        // buzz when the car connects
-  if (!linked && wasLinkedForRumble) rumble(300);        // longer when the link is lost
-  wasLinkedForRumble = linked;
-  updateLights(linked);
 
   // --- 2. The stick must be let go once before the car may move. This is asked at
   //        power-on, after the menu, and after a long loss of signal, so the car
@@ -143,7 +134,6 @@ void loopNormalMode() {
   // The stick button or the left trigger spins the car. UP or the right trigger runs the weapon.
   bool spinHeld   = stickButton.down && !triggerBlock;
   bool weaponHeld = upButton.down || (rightTrigger.down && !triggerBlock);
-  if (stickReady && linked && ((rightTrigger.pressed && !triggerBlock) || upButton.pressed)) rumble(80);
   if (stickReady) calculateDriveValues(stickThrottle, stickSteer, spinHeld, weaponHeld);
   else            calculateStopValues();
 
