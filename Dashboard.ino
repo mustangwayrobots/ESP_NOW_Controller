@@ -6,7 +6,7 @@
 // or a pulled cable costs nothing). The page can read numbers and change settings.
 // It can NOT drive the car or fire the weapon: no command here touches the stick,
 // the buttons or the packet that is sent to the car. The weapon angles are not offered
-// (they move the servo at once), and changes are only accepted while the stick is at rest.
+// (they move the servo at once), and changes are only accepted while nothing is being driven.
 //
 // Page -> controller (one line each):
 //   HELLO            start (or keep) the live stream, and list the settings
@@ -76,12 +76,19 @@ static void dashCommand(char *line) {
     if (value < found->min || value > found->max) { dashReply("#ERR,out of range"); return; }
     if (ActiveMenu())                          { dashReply("#ERR,menu is open"); return; }
     // Settings change the driving at once, so only while the stick is at rest (the menu stops the car too)
-    if (!stickAtRest())                        { dashReply("#ERR,let go of the stick"); return; }
+    if (!dashCarIdle())                        { dashReply("#ERR,let go of the stick"); return; }
     currentSettings[id] = value;
     dashReply("#OK");
   } else {
     dashReply("#ERR,unknown");
   }
+}
+
+// True only when nobody is driving: stick at rest, no drive or weapon button held, and no wheel being driven.
+// (Both inputs of a wheel equal means stopped or braking, not driving.)
+static bool dashCarIdle() {
+  return stickAtRest() && !upButton.down && !stickButton.down && !leftTrigger.down && !rightTrigger.down &&
+         SendingData.motor_A1 == SendingData.motor_A2 && SendingData.motor_B1 == SendingData.motor_B2;
 }
 
 // Called from loopNormalMode() every time round
