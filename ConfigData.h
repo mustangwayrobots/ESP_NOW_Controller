@@ -25,6 +25,7 @@ const int  STICK_SAMPLES            = 4;     // stick readings to average each t
 const int  ACCEL_FULL_RAMP_MS       = 1000;  // stop-to-full-speed time when Accel rate is 0% (100% = no limit)
 const int  ACCEL_MAX_DT_MS          = 50;    // longest time step the ramp will use (so the first packet after a pause still starts gently)
 const int  STICK_REST_ZONE          = 400;   // "you let go of the stick" = within this many counts of center
+const unsigned long FLIP_HOLD_MS     = 600;   // hold DOWN this long to change the flipped-car driving
 const unsigned long REARM_AFTER_MS  = 2000;  // link lost this long: the stick must be let go before driving again
 
 // Radio
@@ -90,6 +91,9 @@ extern volatile bool carAnswered;          // a car has acknowledged our bind re
 extern volatile bool carChosen;            // set by the loop: from now on bindingMac does not change
 extern uint8_t bindingMac[6];              // MAC of the car with the strongest signal so far
 extern uint8_t bindDriveChannel;           // drive channel offered to the car while pairing
+
+// MotorControl.ino
+extern int driveFlip;                      // 0 normal, 1 left/right mirrored, 2 forward/back swapped (hold DOWN)
 
 // Lights and rumble (V5 only: Lights.ino). On other boards these do nothing.
 void rumble(unsigned long ms);

@@ -120,7 +120,7 @@ void drawDriving(const char* channelText, int batteryMv, bool batteryLow, bool r
 
   static unsigned long lastDraw = 0;
   char key[48], bodyKey[32];                           // the body is everything below the header
-  snprintf(bodyKey, sizeof(bodyKey), "drive|%s|%d|%d|%d|", channelText, tenths, batteryLow, remoteLow);
+  snprintf(bodyKey, sizeof(bodyKey), "drive|%s|%d|%d|%d|%d|", channelText, tenths, batteryLow, remoteLow, driveFlip);
   snprintf(key, sizeof(key), "%s%s", bodyKey, signalText);
   if (strcmp(key, lastStatusKey) == 0) return;
   bool wasDriving = strncmp(lastStatusKey, "drive|", 6) == 0;
@@ -131,7 +131,7 @@ void drawDriving(const char* channelText, int batteryMv, bool batteryLow, bool r
 
   u8g2.clearBuffer();
   u8g2.setFontMode(1);
-  drawHeader(batteryLow || remoteLow ? "LOW BATTERY" : "CONNECTED", "");
+  drawHeader(batteryLow || remoteLow ? "LOW BATTERY" : driveFlip == 1 ? "FLIPPED  L/R" : driveFlip == 2 ? "FLIPPED  F/B" : "CONNECTED", "");
   drawSignal(bars);
   u8g2.setDrawColor(0);
   u8g2.drawStr(106 - u8g2.getStrWidth(signalText), 9, signalText);

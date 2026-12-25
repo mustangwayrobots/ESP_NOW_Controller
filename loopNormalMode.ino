@@ -139,6 +139,26 @@ void loopNormalMode() {
     return;                       // nobody to send to
   }
 
+  // Flipped car: hold DOWN for about half a second to go on to the next way of driving
+  // (normal, left/right mirrored, forward/back swapped). Standing still only.
+  // Only a hold that began with the stick at rest counts: not one that began while driving, and
+  // not the DOWN press that woke the controller (it is already held on the first pass).
+  static unsigned long flipHeldSince = 0;
+  static bool flipDone = false, firstPass = true;
+  if (!downButton.down) { flipHeldSince = 0; flipDone = false; }
+  else if (flipHeldSince == 0) {
+    flipHeldSince = millis();
+    if (firstPass || !stickAtRest() || controllerIdle) flipDone = true;   // ignore this hold until DOWN is let go
+  }
+  firstPass = false;
+  if (flipHeldSince && !flipDone && millis() - flipHeldSince >= FLIP_HOLD_MS && stickAtRest()) {
+    flipDone = true;
+    driveFlip = (driveFlip + 1) % 3;
+    rumble(120);
+    tone(PIEZO_PIN, driveFlip ? 1200 : 800, 120);
+    screenInvalidate();
+  }
+
   // --- 5. Work out what to send ---
   // The stick button or the left trigger spins the car. UP or the right trigger runs the weapon.
   bool spinHeld   = stickButton.down || (leftTrigger.down && !triggerBlock);

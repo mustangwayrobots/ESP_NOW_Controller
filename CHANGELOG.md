@@ -3,6 +3,11 @@
 All notable changes to the controller firmware. Newest first.
 The car and the controller must run the same **protocol version**.
 
+## 2026-12-25 (idea prototype)
+
+### Flipped car driving (not tried on hardware)
+- Hold **DOWN** for about half a second while the stick rests to change how the stick drives: normal, **FLIPPED L/R** (a car on its roof: left and right are mirrored), **FLIPPED F/B** (landed on its end: forward and back are swapped), normal again. A buzz and a beep confirm, and the screen header says which mode is on. It resets when the controller is switched off.
+
 ## 2026-12-25
 
 ### New board: controller V5 (not built or tested yet)
