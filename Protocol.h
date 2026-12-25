@@ -56,7 +56,7 @@ enum PacketType : uint8_t {
 
 // What the referee asks (PKT_REFEREE, field refCommand)
 enum RefCommand : uint8_t {
-  REF_FREEZE  = 1,   // stop and stay stopped, until REF_RELEASE (or 10 minutes)
+  REF_FREEZE  = 1,   // stop and stay stopped, until REF_RELEASE or for at most 2 minutes (matchId = number of this freeze, refGoMs = time left in 10 ms units)
   REF_RELEASE = 2,   // drive freely again
   REF_MATCH   = 3    // stay stopped for refGoMs, then drive for refMatchSec seconds, then freeze
 };
@@ -85,7 +85,7 @@ struct __attribute__((packed)) RC_Packet_Structure {
   uint8_t classCode;            // DRIVE and REFEREE: 0 = no class, 1 to 99
   uint8_t refCommand;           // REFEREE: one of RefCommand
   uint8_t refState;             // TELEMETRY: one of RefState
-  uint8_t matchId;              // REFEREE: changes with every new match, so a late copy cannot start it again
+  uint8_t matchId;              // REFEREE: changes with every new match or freeze, so a late copy cannot start it again
   uint16_t refGoMs;             // REFEREE (REF_MATCH): time until GO, in milliseconds
   uint16_t refMatchSec;         // REFEREE (REF_MATCH): length of the match, in seconds
 };
