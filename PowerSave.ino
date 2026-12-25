@@ -43,6 +43,7 @@ static float batteryMv = 0;          // V5: smoothed battery voltage, 0 = not re
 static float supplyShare   = 1.0;    // estimate: the 3.3 V supply now, 1.0 = as at the calibration
 static int   stillChecks   = 0;
 static bool  supplyLearned = false;
+bool controllerIdle = false;            // screen dimmed: nobody is using the controller
 static bool  controllerLow = false;
 
 // V5: battery in millivolts, 0 = unknown (not read yet, or no sense pin)
@@ -176,6 +177,7 @@ void savePower(bool carMayMove) {
   bool dim = idle >= DIM_AFTER_MS;
   if (dim != dimmed) u8g2.setContrast(dim ? 1 : 255);
   dimmed = dim;
+  controllerIdle = dim;                 // for the flip hold (loopNormalMode.ino)
 
   // Never sleep with a computer connected: a sleeping ESP32 cannot be flashed
   if (idle >= SLEEP_AFTER_MS && !HWCDC::isPlugged()) {
