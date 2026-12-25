@@ -29,6 +29,7 @@ Developed for high school STEM and robotics education. It runs on an ESP32-C3 wi
 2. Open the [Firmware Flasher](https://mustangwayrobots.github.io/ESP_NOW_Controller/flash/) in Chrome or Edge and follow its steps. Pick your version:
    * **V1:** has a small booster board
    * **V2:** has an HT7833 regulator (small, 3 legs) and no booster board
+   * **V5:** the new gamepad-shaped board with two trigger buttons (not built or tested yet). Do not hold **SELECT** while switching on: that puts the chip in download mode and the screen stays blank. Let go, switch off and on.
 3. When asked **Erase device**, leave the box **unchecked**. Your pairing and settings are kept.
 4. Unplug the cable, then switch the controller on. While the cable is in, the switch cannot turn it off.
 5. The car and the controller must run matching firmware (same protocol version). After updating one, update the other too.
@@ -57,6 +58,20 @@ Pair one car at a time, with the car close to its controller.
 | **DOWN** | | Move down | Lower |
 
 Hold UP or DOWN to move faster.
+
+**V5 controller (five-way pad and two triggers):**
+
+| Button | Driving | Settings list | Changing a setting |
+| :--- | :--- | :--- | :--- |
+| **Stick** | Drive and steer | | |
+| **Left trigger** | Hold and push sideways to spin | Help on this item | Play the tune (Startup tune only) |
+| **Right trigger** | Weapon on while held | | |
+| **LEFT** | Open the menu (the car stops) | Close the menu | Back without saving |
+| **OK** or **RIGHT** | | Open the item | Save |
+| **UP** | Weapon on while held | Move up | Higher |
+| **DOWN** | | Move down | Lower |
+
+Think of LEFT as "back" and RIGHT as "go in". Hold LEFT while switching on to pair a car. SELECT is called OK on this board.
 
 ### If the car does not drive straight
 
@@ -94,7 +109,7 @@ You cannot break anything for good. If your change does not work, the [flasher](
 3. Open **Tools > Manage Libraries**, search for `U8g2`, and install **U8g2 by oliver**, version **2.36.19**. It draws the screen.
 4. [Download the code](https://mustangwayrobots.github.io/ESP_NOW_Controller/flash/ESP_NOW_Controller.zip) and unzip it (on Windows: right-click, **Extract All**).
 5. Open the `ESP_NOW_Controller` folder and double-click `ESP_NOW_Controller.ino`. You should see all the files as tabs along the top.
-6. Do you have a V2 controller? Change `#define HARDWARE_V1` near the top of that file to `#define HARDWARE_V2`.
+6. Do you have a V2 or V5 controller? Change `#define HARDWARE_V1` near the top of that file to `#define HARDWARE_V2` or `#define HARDWARE_V5`.
 7. Choose **Tools > Board > esp32 > MakerGO ESP32 C3 SuperMini**.
 
 Did you use GitHub's own **Download ZIP** button? Then rename the folder from `ESP_NOW_Controller-main` to `ESP_NOW_Controller` first. If Arduino IDE offers to create a folder and move the file, say no: the other tabs would be left behind.

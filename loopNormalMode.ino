@@ -35,7 +35,7 @@ static void showWaiting(const char* channelText) {
   bool noReply = radioOnlySince != 0 && millis() - radioOnlySince >= NO_REPLY_AFTER_MS;
 
   if (!carPaired) {
-    showStatus("NOT PAIRED", channelText, "No car", "Press SEL to pair");
+    showStatus("NOT PAIRED", channelText, "No car", "Press " BTN_OK " to pair");
   } else if (isRecent(lastMismatchTime, MISMATCH_SHOW_MS)) {
     showStatus("FIRMWARE", channelText, "Mismatch",
                carProtocol < PROTOCOL_VERSION ? "Update the car" : "Update this remote");
@@ -74,7 +74,7 @@ static void showConnected(const char* channelText, bool stickReady) {
   } else {
     if (notReadySince == 0) notReadySince = millis();
     bool stuck = millis() - notReadySince > 3000;
-    showStatus("CONNECTED", channelText, "Let go", stuck ? "Or MENU: calibrate" : "of the stick to start");
+    showStatus("CONNECTED", channelText, "Let go", stuck ? "Or " BTN_BACK ": calibrate" : "of the stick to start");
   }
 }
 
@@ -114,7 +114,8 @@ void loopNormalMode() {
   }
 
   if (millis() - lastLinkedTime > REARM_AFTER_MS) stickReady = false;
-  else if (stickAtRest() && stickCenterKnown() && !upButton.down && !stickButton.down) stickReady = true;
+  else if (stickAtRest() && stickCenterKnown() && !upButton.down && !stickButton.down &&
+           !rightTrigger.down) stickReady = true;
 
   // --- 4. Screen ---
   static uint8_t channel = getRadioChannel();
@@ -130,12 +131,15 @@ void loopNormalMode() {
   }
 
   // --- 5. Work out what to send ---
-  if (stickReady) calculateDriveValues(stickThrottle, stickSteer, stickButton.down, upButton.down);
+  // The stick button or the left trigger spins the car. UP or the right trigger runs the weapon.
+  bool spinHeld   = stickButton.down && !triggerBlock;
+  bool weaponHeld = upButton.down || (rightTrigger.down && !triggerBlock);
+  if (stickReady) calculateDriveValues(stickThrottle, stickSteer, spinHeld, weaponHeld);
   else            calculateStopValues();
 
   bool active = SendingData.motor_A1 || SendingData.motor_A2 ||
                 SendingData.motor_B1 || SendingData.motor_B2 ||
-                upButton.down || stickButton.down;
+                weaponHeld || spinHeld;
 
   // --- 6. Send it: fast while driving, slower when parked or waiting. When replies stop
   //        coming, keep the speed up for a while: the car may still hear us, and it

@@ -72,6 +72,7 @@ extern bool carPaired;                     // false if no car is saved in flash
 
 // Inputs.ino
 extern Button menuButton, selectButton, stickButton, upButton, downButton;
+extern Button rightButton, rightTrigger;    // only read on the five-button board (V5); the left trigger is stickButton
 extern int  stickThrottle;                 // raw ADC reading, forward/back stick
 extern int  stickSteer;                    // raw ADC reading, left/right stick
 
@@ -89,3 +90,6 @@ extern volatile bool carAnswered;          // a car has acknowledged our bind re
 extern volatile bool carChosen;            // set by the loop: from now on bindingMac does not change
 extern uint8_t bindingMac[6];              // MAC of the car with the strongest signal so far
 extern uint8_t bindDriveChannel;           // drive channel offered to the car while pairing
+
+int  controllerBatteryMv();   // V5: battery in millivolts, 0 = not known
+extern bool triggerBlock;   // a trigger was held on a dimmed screen: ignore it until let go
