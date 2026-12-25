@@ -3,6 +3,12 @@
 All notable changes to the controller firmware. Newest first.
 The car and the controller must run the same **protocol version**.
 
+## 2026-12-25 (idea prototype)
+
+### Record and replay a run (not tried on hardware)
+- New menu items **Record a run** and **Play the run**. Record: drive a route (up to 30 seconds), press SEL to finish. The two wheel speeds are saved, so the run survives switching off. Play: 3 seconds with hands off, then the car drives the route by itself.
+- A replaying car stops at once, and you must let go before driving on, if the stick moves, any button or trigger is pressed, or the car stops answering. The weapon is never recorded and never moves during a replay.
+
 ## 2026-12-25
 
 ### New board: controller V4 (not built or tested yet)

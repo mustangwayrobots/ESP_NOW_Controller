@@ -130,8 +130,9 @@ void loopNormalMode() {
   static uint8_t channel = getRadioChannel();
   char channelText[8];
   snprintf(channelText, sizeof(channelText), "CH %d", channel);
-  if (linked) showConnected(channelText, stickReady);
-  else        showWaiting(channelText);
+  if (runActive())  drawRunScreen(channelText);
+  else if (linked)  showConnected(channelText, stickReady);
+  else              showWaiting(channelText);
 
   if (!carPaired) {
     if (selectButton.pressed) restartIntoPairing();
@@ -144,8 +145,18 @@ void loopNormalMode() {
   bool spinHeld   = stickButton.down || (leftTrigger.down && !triggerBlock);
   bool weaponHeld = upButton.down || (rightTrigger.down && !triggerBlock);
   if (stickReady && linked && ((rightTrigger.pressed && !triggerBlock) || upButton.pressed)) rumble(80);
-  if (stickReady) calculateDriveValues(stickThrottle, stickSteer, spinHeld, weaponHeld);
-  else            calculateStopValues();
+  bool replaying = runStep(linked, stickReady);       // a saved run is driving the car
+  if (replaying) {
+    spinHeld = weaponHeld = false;
+  } else {
+    if (runAbortedNeedsRest) {                        // a replay just ended or was stopped: let go first
+      stickReady = false;
+      if (stickAtRest() && !anyInputTouched()) runAbortedNeedsRest = false;
+    }
+    if (stickReady) calculateDriveValues(stickThrottle, stickSteer, spinHeld, weaponHeld);
+    else            calculateStopValues();
+    runRecordStep(stickReady);
+  }
 
   bool active = SendingData.motor_A1 || SendingData.motor_A2 ||
                 SendingData.motor_B1 || SendingData.motor_B2 ||
