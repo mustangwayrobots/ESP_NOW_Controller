@@ -123,7 +123,7 @@ static void correctStick() {
 
 static bool anyButtonDown() {
   return menuButton.down || selectButton.down || stickButton.down || upButton.down || downButton.down ||
-         leftTrigger.down || rightTrigger.down;
+         rightButton.down || rightTrigger.down;
 }
 
 static bool touched() {
@@ -171,8 +171,10 @@ void savePower(bool carMayMove) {
   if (touched()) lastTouched = millis();
   unsigned long idle = millis() - lastTouched;
 
-  if (dimmed && (leftTrigger.down || rightTrigger.down)) triggerBlock = true;   // a bump that woke the screen is not a command
-  if (!leftTrigger.down && !rightTrigger.down) triggerBlock = false;
+#ifdef FIVE_BUTTONS
+  if (dimmed && (stickButton.down || rightTrigger.down)) triggerBlock = true;   // a bump that woke the screen is not a command
+  if (!stickButton.down && !rightTrigger.down) triggerBlock = false;
+#endif
   bool dim = idle >= DIM_AFTER_MS;
   if (dim != dimmed) u8g2.setContrast(dim ? 1 : 255);
   dimmed = dim;

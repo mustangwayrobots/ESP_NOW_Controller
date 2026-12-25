@@ -17,7 +17,7 @@ static bool testLeg(const char* label, const char* footer, int throttleOffset, u
 
     char big[24];
     snprintf(big, sizeof(big), "%s %lu", label, (ms - (millis() - start) + 999) / 1000);
-    showStatus("TRIM TEST", "MENU=stop", big, footer);
+    showStatus("TRIM TEST", BTN_BACK "=stop", big, footer);
     delay(SEND_INTERVAL_ACTIVE_MS);
   }
   return false;

@@ -59,6 +59,20 @@ Pair one car at a time, with the car close to its controller.
 
 Hold UP or DOWN to move faster.
 
+**V5 controller (five-way pad and two triggers):**
+
+| Button | Driving | Settings list | Changing a setting |
+| :--- | :--- | :--- | :--- |
+| **Stick** | Drive and steer | | |
+| **Left trigger** | Hold and push sideways to spin | Help on this item | Play the tune (Startup tune only) |
+| **Right trigger** | Weapon on while held | | |
+| **LEFT** | Open the menu (the car stops) | Close the menu | Back without saving |
+| **OK** or **RIGHT** | | Open the item | Save |
+| **UP** | Weapon on while held | Move up | Higher |
+| **DOWN** | | Move down | Lower |
+
+Think of LEFT as "back" and RIGHT as "go in". Hold LEFT while switching on to pair a car. SELECT is called OK on this board.
+
 ### If the car does not drive straight
 
 1. Run **Calibrate stick** first.
