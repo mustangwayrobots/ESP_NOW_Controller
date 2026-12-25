@@ -48,6 +48,9 @@ static void showWaiting(const char* channelText) {
 }
 
 // Screen and sound while driving
+bool carBatteryLowSeen = false;
+static unsigned long carNameUntil = 0;     // show the car's colour and number until this time
+
 static void showConnected(const char* channelText, bool stickReady) {
   static int  smoothMv = 0;          // battery and signal are averaged, so they do not flicker
   static float smoothDbm = 0;
@@ -66,6 +69,24 @@ static void showConnected(const char* channelText, bool stickReady) {
     if (smoothMv < BATTERY_LOW_MV) batteryLow = smoothMv >= BATTERY_PRESENT_MV;
     if (smoothMv > BATTERY_OK_MV)  batteryLow = false;
   }
+
+  carBatteryLowSeen = batteryLow;
+
+  // The teacher's referee comes first, then the car's name for a moment after connecting
+  if (carRefState != STATE_FREE) {
+    static const char* const text[] = {"", "FROZEN", "GET READY", "MATCH"};
+    static const char* const foot[] = {"", "Referee holds the car", "Wait for GO", "Drive!"};
+    bool mustLetGo = carRefState == STATE_MATCH && !stickReady;   // held through GO: the car waits
+    showStatus("REFEREE", channelText, text[carRefState & 3], mustLetGo ? "Let go of the stick" : foot[carRefState & 3]);
+    return;
+  }
+  if (carIdSeen && stickReady && millis() < carNameUntil) {
+    char name[16];
+    snprintf(name, sizeof(name), "%s %d", CAR_COLOR_NAMES[carIdSeen & 7], carIdSeen >> 3);
+    showStatus("CONNECTED", channelText, name, "This is your car");
+    return;
+  }
+
 
   if (stickReady) {
     notReadySince = 0;
@@ -97,9 +118,24 @@ void loopNormalMode() {
   static unsigned long lastLinkedTime = 0;
   bool linked = carLinked();
   if (linked) lastLinkedTime = millis();
-  if (linked && !wasLinked) soundConnected();
+  if (linked && !wasLinked) {
+    soundConnected();
+    static uint16_t lastNamedCar = 0;                    // the name appears once per car, not at every dropout
+    if (carIdSeen != lastNamedCar) {
+      lastNamedCar = carIdSeen;
+      carNameUntil = millis() + 2500;
+    }
+  }
   if (!linked && wasLinked) soundLost();
   wasLinked = linked;
+  static uint8_t lastRefState = STATE_FREE;
+  if (linked && carRefState != lastRefState) {          // the referee did something
+    if (carRefState == STATE_FROZEN) tone(PIEZO_PIN, 440, 300);
+    if (carRefState == STATE_MATCH)  { tone(PIEZO_PIN, 1760, 400); }
+    if (carRefState == STATE_FREE)   soundConnected();
+  }
+  lastRefState = linked ? carRefState : STATE_FREE;
+
 
   // --- 2. The stick must be let go once before the car may move. This is asked at
   //        power-on, after the menu, and after a long loss of signal, so the car
@@ -117,12 +153,22 @@ void loopNormalMode() {
   else if (stickAtRest() && stickCenterKnown() && !upButton.down && !stickButton.down &&
            !rightTrigger.down) stickReady = true;
 
+  // A car held by the referee must not jump when it is freed, whatever the hands are doing
+  // then: the stick (and triggers) must be let go once more first. The car's own state
+  // arrives with every reply, so this is known before the car is freed. During the countdown
+  // a stick at rest counts as ready (the car ignores the packets until GO), so a quick push
+  // at GO works, while a held stick or trigger still has to be let go first.
+  if (carRefState == STATE_FROZEN) stickReady = false;
+  if (carRefState == STATE_COUNTDOWN &&                      // a held weapon or spin button must not fire at GO
+      (upButton.down || stickButton.down || rightTrigger.down)) stickReady = false;
+
   // --- 4. Screen ---
   static uint8_t channel = getRadioChannel();
   char channelText[8];
   snprintf(channelText, sizeof(channelText), "CH %d", channel);
-  if (linked) showConnected(channelText, stickReady);
-  else        showWaiting(channelText);
+  if (runActive())  drawRunScreen(channelText);
+  else if (linked)  showConnected(channelText, stickReady);
+  else              showWaiting(channelText);
 
   if (!carPaired) {
     if (selectButton.pressed) restartIntoPairing();
@@ -134,8 +180,19 @@ void loopNormalMode() {
   // The stick button or the left trigger spins the car. UP or the right trigger runs the weapon.
   bool spinHeld   = stickButton.down && !triggerBlock;
   bool weaponHeld = upButton.down || (rightTrigger.down && !triggerBlock);
-  if (stickReady) calculateDriveValues(stickThrottle, stickSteer, spinHeld, weaponHeld);
-  else            calculateStopValues();
+  bool replaying = runStep(linked, stickReady);       // a saved run is driving the car
+  if (replaying) {
+    spinHeld = weaponHeld = false;
+  } else {
+    if (runAbortedNeedsRest) {                        // a replay just ended or was stopped: let go first
+      stickReady = false;
+      if (stickAtRest() && !anyInputTouched()) runAbortedNeedsRest = false;
+    }
+    if (stickReady) calculateDriveValues(stickThrottle, stickSteer, spinHeld, weaponHeld);
+    else            calculateStopValues();
+    runRecordStep(stickReady);
+  }
+
 
   bool active = SendingData.motor_A1 || SendingData.motor_A2 ||
                 SendingData.motor_B1 || SendingData.motor_B2 ||

@@ -84,6 +84,8 @@ extern volatile int carProtocol;                  // the protocol version of tha
 extern volatile int carBatteryMv;                 // car battery from the last telemetry
 extern volatile int carSignalDbm;                 // signal strength in dBm, the weaker of the two directions
 extern volatile bool radioBusy;                   // the last packet is still being sent
+extern volatile uint16_t carIdSeen;                // the car's colour and number, from the last telemetry (0 = unknown)
+extern volatile uint8_t carRefState;              // what the car says the referee made it do (RefState)
 
 // setupBindingMode.ino (written by the radio callback)
 extern volatile bool carAnswered;          // a car has acknowledged our bind request
@@ -91,5 +93,27 @@ extern volatile bool carChosen;            // set by the loop: from now on bindi
 extern uint8_t bindingMac[6];              // MAC of the car with the strongest signal so far
 extern uint8_t bindDriveChannel;           // drive channel offered to the car while pairing
 
+// Replay.ino
+bool anyInputTouched();                    // any button, trigger or the stick button is down
+bool startRun(bool record);                // menu action: begin recording or playing a run
+bool runActive();                          // recording or playing now
+bool runStep(bool linked, bool stickReady);   // true while a replay supplies the packet
+void runRecordStep(bool stickReady);       // call after the stick was turned into SendingData
+void drawRunScreen(const char* channelText);
+void loadRun();
+extern bool runAbortedNeedsRest;           // a replay was stopped by a touch: the stick must be let go first
+
+// MotorControl.ino
+extern int lastLeftSpeed, lastRightSpeed;  // what the last stick position asked of each wheel, -255 to 255
+void calculateReplayValues(int left, int right);
+
+extern bool controllerIdle;   // screen dimmed: nobody is using the controller
+// Referee.ino (other tabs test HAS_REFEREE to know that carRefState exists)
+#define HAS_REFEREE
+extern const char* const CAR_COLOR_NAMES[8];
+extern const uint8_t CAR_COLOR_RGB[8][3];
+void runReferee();                         // menu action: the teacher's screen
+
 int  controllerBatteryMv();   // V5: battery in millivolts, 0 = not known
 extern bool triggerBlock;   // a trigger was held on a dimmed screen: ignore it until let go
+extern bool carBatteryLowSeen;             // the car reported a low battery (loopNormalMode.ino)

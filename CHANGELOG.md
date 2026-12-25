@@ -3,6 +3,21 @@
 All notable changes to the controller firmware. Newest first.
 The car and the controller must run the same **protocol version**.
 
+## 2026-12-25 (idea prototype, protocol 4)
+
+### Class code, referee mode, car name (not tried on hardware)
+- Protocol version 4. Update the car and the controller together.
+- New settings: **Class code** (0 = off), **Match length**, and the action **Referee mode** for the teacher.
+- Referee mode: UP freezes every car of the class, DOWN frees them, SEL starts a match (3-2-1, GO, timer, freeze). Cars obey only if their controller has the same Class code.
+- When a car connects, the screen shows its colour and number ("Green 7") for 2.5 seconds. Frozen cars free themselves after 2 minutes at the most, and the teacher's screen shows the time left. A frozen car shows FROZEN on the screen, and a beep. A freed car never jumps or fires: the stick and triggers must be let go once first. Referee mode needs SEL held for 2 seconds, and keeps repeating FREEZE while it is open.
+- Class code is 0 to 99.
+
+## 2026-12-25 (idea prototype)
+
+### Record and replay a run (not tried on hardware)
+- New menu items **Record a run** and **Play the run**. Record: drive a route (up to 30 seconds), press SEL to finish. The two wheel speeds are saved, so the run survives switching off. Play: 3 seconds with hands off, then the car drives the route by itself.
+- A replaying car stops at once, and you must let go before driving on, if the stick moves, any button or trigger is pressed, or the car stops answering. The weapon is never recorded and never moves during a replay. A replay never goes faster than the Max speed setting, and a damaged saved run is thrown away.
+
 ## 2026-12-25
 
 ### New board: controller V5 (not built or tested yet)
