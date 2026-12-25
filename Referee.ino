@@ -19,6 +19,7 @@ static const uint8_t BROADCAST_MAC[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 const unsigned long REFEREE_REPEAT_MS = 100;    // the referee repeats its message this often
 const unsigned long REFEREE_SHOUT_MS  = 1500;   // freeze and free are repeated for this long
 const unsigned long COUNTDOWN_MS      = 3000;   // 3-2-1
+const unsigned long FREEZE_MAX_MS     = 120000; // a freeze lasts this long: the cars free themselves, so the referee stops repeating it
 
 // Sends one referee packet on each of the three drive channels, so cars of the class
 // are reached wherever their controllers live.
@@ -80,7 +81,9 @@ void runReferee() {
   bool inMatch = false;                 // 3-2-1 or the match is running
   unsigned long goAt = 0, endAt = 0;
   int lastShown = -1;
-  bool frozenMode = false;              // the cars were told to freeze: keep telling them
+  bool frozenMode = false;              // the cars were told to freeze: keep telling them, for 2 minutes
+  static uint8_t freezeId = 0;          // every new freeze has its own number, and gives the cars a new 2 minutes
+  unsigned long freezeStart = 0;
   uint8_t shoutCommand = 0;             // FREEZE or RELEASE, repeated until shoutUntil
   const char *shoutText = "";
   unsigned long shoutUntil = 0, lastSend = 0;
@@ -88,6 +91,7 @@ void runReferee() {
   auto startShout = [&](uint8_t command, const char *text) {
     shoutCommand = command; shoutText = text; shoutUntil = millis() + REFEREE_SHOUT_MS; lastSend = 0;
     frozenMode = (command == REF_FREEZE);
+    if (frozenMode) { if (++freezeId == 0) freezeId = 1; freezeStart = millis(); }
     inMatch = false;
   };
 
@@ -128,13 +132,21 @@ void runReferee() {
         endAt = goAt + 1000UL * currentSettings[SET_MATCH_SECONDS];
       } else if (now < shoutUntil) {                         // freeze or free, said again and again
         refereeScreen(shoutText, "Sending...");
-        if (now - lastSend >= REFEREE_REPEAT_MS) { lastSend = now; sendReferee(shoutCommand, 0, 0, 0); }
+        if (now - lastSend >= REFEREE_REPEAT_MS) { lastSend = now; sendReferee(shoutCommand, shoutCommand == REF_FREEZE ? freezeId : 0, 0, 0); }
       } else {                                               // waiting
+        if (frozenMode && now - freezeStart >= FREEZE_MAX_MS) frozenMode = false;   // the cars have freed themselves
         if (frozenMode && now - lastSend >= 1000) {          // a car that was switched off and on freezes again
           lastSend = now;
-          sendReferee(REF_FREEZE, 0, 0, 0);
+          sendReferee(REF_FREEZE, freezeId, 0, 0);
         }
-        refereeScreen(frozenMode ? "FROZEN" : "READY", (now / 2000) % 2 ? "SEL=match MENU=exit" : "UP=freeze DN=free");
+        char foot[24];
+        if (frozenMode && (now / 2000) % 2) {
+          unsigned long left = (FREEZE_MAX_MS - (now - freezeStart) + 999) / 1000;
+          snprintf(foot, sizeof(foot), "Cars free in %lu:%02lu", left / 60, left % 60);
+        } else {
+          snprintf(foot, sizeof(foot), "%s", (now / 2000) % 2 ? "SEL=match MENU=exit" : "UP=freeze DN=free");
+        }
+        refereeScreen(frozenMode ? "FROZEN" : "READY", foot);
       }
     }
     delay(10);
