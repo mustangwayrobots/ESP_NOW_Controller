@@ -105,14 +105,15 @@ Severity is my estimate.
 3. TP4056 programming resistor marking (HC-5).
 4. Do you want battery sense on the next board revision (HC-2)?
 
-## 9. Board V4 (gamepad shape, Dec 25, 2026)
+## 9. Board V5 (gamepad shape, Dec 25, 2026; drawn as Board_V4B in EasyEDA)
 
-Draft, not built. Same screen, stick and charger as V2, plus two trigger buttons. The firmware supports it as `HARDWARE_V4`. Pins differ from V2 as follows (everything else is as V2):
+Draft, not built. Same screen, stick and charger as V2, plus two trigger buttons. The firmware supports it as `HARDWARE_V5`. Pins differ from V2 as follows (everything else is as V2):
 
-| Function | Macro | V4 |
+| Function | Macro | V5 |
 | --- | --- | --- |
 | Down button | `DOWN_BUTTON_PIN` | GPIO2 (was GPIO0) |
-| Left trigger | `LEFT_TRIGGER_PIN` | GPIO9 (holding it at power-on = download mode) |
+| Select button | `SELECT_BUTTON_PIN` | GPIO9 (was GPIO8; holding it at power-on = download mode, blank screen) |
+| Left trigger | `LEFT_TRIGGER_PIN` | GPIO8 |
 | Right trigger | `RIGHT_TRIGGER_PIN` | GPIO21 (1k in series) |
 | Battery voltage, lights data, rumble | `BATTERY_SENSE_PIN` | GPIO0 (analog input by default; divider 10k + 1k, so the pin sees battery / 11, 0 dB range) |
 

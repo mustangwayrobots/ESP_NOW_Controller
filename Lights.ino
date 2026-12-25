@@ -1,6 +1,6 @@
 /**
  * ==============================================================================
- * Lights.ino - Four colored lights and the rumble motor (V4 board only)
+ * Lights.ino - Four colored lights and the rumble motor (V5 board only)
  * ==============================================================================
  * (The lights use the RMT hardware, so radio interrupts cannot upset their timing.)
  * Everything here shares one pin (BATTERY_SENSE_PIN, GPIO0):
