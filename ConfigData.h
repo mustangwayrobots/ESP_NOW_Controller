@@ -110,7 +110,8 @@ extern bool controllerIdle;   // screen dimmed: nobody is using the controller
 // SendData.ino
 extern bool hornRequested;                 // SEL is held: the car should beep so it can be found
 
-// Referee.ino
+// Referee.ino (other tabs test HAS_REFEREE to know that carRefState exists)
+#define HAS_REFEREE
 extern const char* const CAR_COLOR_NAMES[8];
 extern const uint8_t CAR_COLOR_RGB[8][3];
 void runReferee();                         // menu action: the teacher's screen
