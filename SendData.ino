@@ -47,6 +47,7 @@ void keepCarStopped() {
 
 // One pass of "waiting": reads the inputs and keeps the car stopped
 void waitingPass() {
+  lightsService();   // a rumble must end on time even in a long wait
   readInputs();
   keepCarStopped();
   delay(1);

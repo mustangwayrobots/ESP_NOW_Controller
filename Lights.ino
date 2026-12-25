@@ -21,9 +21,12 @@ bool lightCarLow    = false;
 
 #ifdef BATTERY_SENSE_PIN
 
-// 0-255, about 16 percent. Low on purpose: it saves the battery and the HT7833 (500 mA) must also
-// carry radio bursts (335 mA) and the rumble start (150-200 mA). No light shows more than two
-// colors at once, so at most 4 lights x about 4 mA = 16 mA, and white is never used.
+// 0-255, about 16 percent. Low on purpose: it saves the battery and the 3.3 V regulator
+// (HT7833, 500 mA). No light shows more than two colors at once and white is never used, so all
+// four lights take at most about 16 mA. Budget on the 3.3 V rail, if the motor is on it:
+//   steady: radio burst 335 mA + rumble about 80 mA + lights 16 mA = about 430 mA (fits)
+//   motor start: 150-200 mA for a moment, which would reach 550 mA on top of a burst. That is
+//   why the rumble starts with a 60 ms soft start. The 470 uF capacitors cover what is left.
 const uint8_t       LIGHT_BRIGHT     = 40;
 const unsigned long LIGHT_REFRESH_MS = 1000;   // send again at least this often, in case a light glitched
 const unsigned long LIGHT_QUIET_MS   = 10;     // no battery reading right after sending light data
@@ -82,6 +85,22 @@ static void setColor(uint8_t colors[LIGHT_COUNT][3], int led, uint8_t r, uint8_t
   colors[led][2] = b * LIGHT_BRIGHT / 255;
 }
 
+static void stopRumble() {
+  ledcDetach(BATTERY_SENSE_PIN);
+  pinMode(BATTERY_SENSE_PIN, OUTPUT);
+  digitalWrite(BATTERY_SENSE_PIN, LOW);
+  pinMode(BATTERY_SENSE_PIN, ANALOG);
+  analogSetPinAttenuation(BATTERY_SENSE_PIN, ADC_0db);
+  rumbling = false;
+  rumbleUntil = 0;
+  lastSent = 0;        // the lights are sent again on the next updateLights()
+}
+
+// For long waits (waitStopped, waitingPass) that do not call updateLights(): only makes sure a rumble ends.
+void lightsService() {
+  if (rumbling && (millis() >= rumbleUntil || controllerIdle)) stopRumble();
+}
+
 // Call on every pass. linked = the car replies.
 void updateLights(bool linked) {
   unsigned long now = millis();
@@ -89,18 +108,21 @@ void updateLights(bool linked) {
   // Rumble first: it owns the pin while it runs
   bool wantRumble = now < rumbleUntil && !controllerIdle;
   if (wantRumble) {
-    if (!rumbling) { pinMode(BATTERY_SENSE_PIN, OUTPUT); rumbling = true; }
-    digitalWrite(BATTERY_SENSE_PIN, HIGH);
+    // Soft start: the duty rises from 45% to 100% in 60 ms, so the motor's start current does not
+    // stack on a radio burst. 45% is the least that keeps the lights from seeing a reset (a low
+    // longer than 50 us) in the 20 kHz pulses.
+    static unsigned long rumbleStart = 0;
+    if (!rumbling) {
+      pinMode(BATTERY_SENSE_PIN, OUTPUT);
+      if (!ledcAttach(BATTERY_SENSE_PIN, 20000, 8)) Serial.println("[ERR] Rumble: PWM could not start");
+      rumbling = true;
+      rumbleStart = now;
+    }
+    ledcWrite(BATTERY_SENSE_PIN, min(255UL, 115 + (now - rumbleStart) * 140 / 60));
     return;
   }
   bool justStopped = rumbling;
-  if (rumbling) {
-    digitalWrite(BATTERY_SENSE_PIN, LOW);
-    pinMode(BATTERY_SENSE_PIN, ANALOG);
-    analogSetPinAttenuation(BATTERY_SENSE_PIN, ADC_0db);
-    rumbling = false;
-    rumbleUntil = 0;
-  }
+  if (rumbling) stopRumble();
 
   uint8_t colors[LIGHT_COUNT][3] = {};
   bool blink = (now / 400) % 2;
@@ -143,6 +165,7 @@ void lightsOff() {
 #else
 void rumble(unsigned long) {}
 void updateLights(bool) {}
+void lightsService() {}
 void lightsOff() {}
 bool batteryPinReadable() { return true; }
 #endif

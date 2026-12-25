@@ -141,9 +141,9 @@ void loopNormalMode() {
 
   // --- 5. Work out what to send ---
   // The stick button or the left trigger spins the car. UP or the right trigger runs the weapon.
-  bool spinHeld   = stickButton.down || leftTrigger.down;
-  bool weaponHeld = upButton.down || rightTrigger.down;
-  if (stickReady && linked && (rightTrigger.pressed || upButton.pressed)) rumble(80);
+  bool spinHeld   = stickButton.down || (leftTrigger.down && !triggerBlock);
+  bool weaponHeld = upButton.down || (rightTrigger.down && !triggerBlock);
+  if (stickReady && linked && ((rightTrigger.pressed && !triggerBlock) || upButton.pressed)) rumble(80);
   if (stickReady) calculateDriveValues(stickThrottle, stickSteer, spinHeld, weaponHeld);
   else            calculateStopValues();
 

@@ -38,6 +38,7 @@ const float SUPPLY_RISE    = 0.01;      // 50% per second, once the stick is rea
                                         // estimate (stick held at power-on) is then soon gone
 const float SUPPLY_LEARN   = 0.2;       // share of the difference, while the car is kept stopped
 
+bool triggerBlock = false;
 bool controllerIdle = false;         // the screen is dimmed: lights and rumble stay off
 static float supplyShare   = 1.0;    // estimate: the 3.3 V supply now, 1.0 = as at the calibration
 static int   stillChecks   = 0;
@@ -163,6 +164,8 @@ void savePower(bool carMayMove) {
   if (touched()) lastTouched = millis();
   unsigned long idle = millis() - lastTouched;
 
+  if (dimmed && (leftTrigger.down || rightTrigger.down)) triggerBlock = true;   // a bump that woke the screen is not a command
+  if (!leftTrigger.down && !rightTrigger.down) triggerBlock = false;
   bool dim = idle >= DIM_AFTER_MS;
   if (dim != dimmed) u8g2.setContrast(dim ? 1 : 255);
   dimmed = dim;

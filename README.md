@@ -29,7 +29,7 @@ Developed for high school STEM and robotics education. It runs on an ESP32-C3 wi
 2. Open the [Firmware Flasher](https://mustangwayrobots.github.io/ESP_NOW_Controller/flash/) in Chrome or Edge and follow its steps. Pick your version:
    * **V1:** has a small booster board
    * **V2:** has an HT7833 regulator (small, 3 legs) and no booster board
-   * **V4:** the new gamepad-shaped board with two trigger buttons (not built or tested yet)
+   * **V4:** the new gamepad-shaped board with two trigger buttons (not built or tested yet). Do not hold the **left trigger** while switching on: that puts the chip in download mode and the screen stays blank. Let go, switch off and on.
 3. When asked **Erase device**, leave the box **unchecked**. Your pairing and settings are kept.
 4. Unplug the cable, then switch the controller on. While the cable is in, the switch cannot turn it off.
 5. The car and the controller must run matching firmware (same protocol version). After updating one, update the other too.
