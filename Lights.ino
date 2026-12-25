@@ -24,7 +24,17 @@ uint8_t lightRefState = STATE_FREE;
 
 #ifdef BATTERY_SENSE_PIN
 
-const uint8_t       LIGHT_BRIGHT     = 40;     // 0-255. Low on purpose: it saves the battery
+// 0-255, about 16 percent. Low on purpose: it saves the battery. No light shows more than two
+// colors at once and white is never used, so all four lights take at most about 16 mA.
+// The lights run straight from the battery, not from the 3.3 V regulator, so they do not add to
+// its load. The regulator (HT7833, 500 mA) carries a radio burst (335 mA) and the rumble motor
+// (about 80 mA steady) = about 415 mA. The motor's start current (150-200 mA) could touch 550 mA
+// on top of a burst, so the rumble starts with a 60 ms soft start. The 470 uF capacitors cover the rest.
+// The lights are rated 3.7 V and up, so they switch off below LIGHTS_OFF_MV. The screen and the
+// buzzer carry the low battery warning (3.6 V) as before.
+const int           LIGHTS_OFF_MV    = 3700;
+const int           LIGHTS_ON_MV     = 3780;   // back on above this (no flicker at the edge)
+const uint8_t       LIGHT_BRIGHT     = 40;
 const unsigned long LIGHT_REFRESH_MS = 1000;   // send again at least this often, in case a light glitched
 const unsigned long LIGHT_QUIET_MS   = 10;     // no battery reading right after sending light data
 
@@ -82,6 +92,22 @@ static void setColor(uint8_t colors[LIGHT_COUNT][3], int led, uint8_t r, uint8_t
   colors[led][2] = b * LIGHT_BRIGHT / 255;
 }
 
+static void stopRumble() {
+  ledcDetach(BATTERY_SENSE_PIN);
+  pinMode(BATTERY_SENSE_PIN, OUTPUT);
+  digitalWrite(BATTERY_SENSE_PIN, LOW);
+  pinMode(BATTERY_SENSE_PIN, ANALOG);
+  analogSetPinAttenuation(BATTERY_SENSE_PIN, ADC_0db);
+  rumbling = false;
+  rumbleUntil = 0;
+  lastSent = 0;        // the lights are sent again on the next updateLights()
+}
+
+// For long waits (waitStopped, waitingPass) that do not call updateLights(): only makes sure a rumble ends.
+void lightsService() {
+  if (rumbling && (millis() >= rumbleUntil || controllerIdle)) stopRumble();
+}
+
 // Call on every pass. linked = the car replies.
 void updateLights(bool linked) {
   unsigned long now = millis();
@@ -89,21 +115,30 @@ void updateLights(bool linked) {
   // Rumble first: it owns the pin while it runs
   bool wantRumble = now < rumbleUntil && !controllerIdle;
   if (wantRumble) {
-    if (!rumbling) { pinMode(BATTERY_SENSE_PIN, OUTPUT); rumbling = true; }
-    digitalWrite(BATTERY_SENSE_PIN, HIGH);
+    // Soft start: the duty rises from 45% to 100% in 60 ms, so the motor's start current does not
+    // stack on a radio burst. 45% is the least that keeps the lights from seeing a reset (a low
+    // longer than 50 us) in the 20 kHz pulses.
+    static unsigned long rumbleStart = 0;
+    if (!rumbling) {
+      pinMode(BATTERY_SENSE_PIN, OUTPUT);
+      if (!ledcAttach(BATTERY_SENSE_PIN, 20000, 8)) Serial.println("[ERR] Rumble: PWM could not start");
+      rumbling = true;
+      rumbleStart = now;
+    }
+    ledcWrite(BATTERY_SENSE_PIN, min(255UL, 115 + (now - rumbleStart) * 140 / 60));
     return;
   }
   bool justStopped = rumbling;
-  if (rumbling) {
-    digitalWrite(BATTERY_SENSE_PIN, LOW);
-    pinMode(BATTERY_SENSE_PIN, ANALOG);
-    analogSetPinAttenuation(BATTERY_SENSE_PIN, ADC_0db);
-    rumbling = false;
-    rumbleUntil = 0;
-  }
+  if (rumbling) stopRumble();
 
   uint8_t colors[LIGHT_COUNT][3] = {};
   bool blink = (now / 400) % 2;
+  static bool battWeak = false;
+  int mv = controllerBatteryMv();
+  if (mv > BATTERY_PRESENT_MV) {                 // no reading or USB only (no battery): lights stay on
+    if (mv < LIGHTS_OFF_MV) battWeak = true;
+    if (mv > LIGHTS_ON_MV)  battWeak = false;
+  } else battWeak = false;
   if (linked && lightRefState == STATE_FROZEN) {              // held by the referee: all purple
     for (int led = 0; led < LIGHT_COUNT; led++) setColor(colors, led, 160, 0, 255);
   } else if (linked && lightRefState == STATE_COUNTDOWN) {    // match about to start: white blink
@@ -111,7 +146,7 @@ void updateLights(bool linked) {
   } else if (linked && now < lightShowIdUntil) {              // just connected: the car's colour
     const uint8_t *c = CAR_COLOR_RGB[lightCarId & 7];
     for (int led = 0; led < LIGHT_COUNT; led++) setColor(colors, led, c[0], c[1], c[2]);
-  } else if (!controllerIdle) {
+  } else if (!controllerIdle && !battWeak) {
     // Signal: green strong, yellow so-so, red weak. Blue and slow when nobody answers.
     if (!linked) {
       uint8_t b = blink ? 255 : 40;
@@ -150,6 +185,7 @@ void lightsOff() {
 #else
 void rumble(unsigned long) {}
 void updateLights(bool) {}
+void lightsService() {}
 void lightsOff() {}
 bool batteryPinReadable() { return true; }
 #endif

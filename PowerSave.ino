@@ -38,11 +38,18 @@ const float SUPPLY_RISE    = 0.01;      // 50% per second, once the stick is rea
                                         // estimate (stick held at power-on) is then soon gone
 const float SUPPLY_LEARN   = 0.2;       // share of the difference, while the car is kept stopped
 
+bool triggerBlock = false;
 bool controllerIdle = false;         // the screen is dimmed: lights and rumble stay off
+static float batteryMv = 0;          // V4: smoothed battery voltage, 0 = not read yet
 static float supplyShare   = 1.0;    // estimate: the 3.3 V supply now, 1.0 = as at the calibration
 static int   stillChecks   = 0;
 static bool  supplyLearned = false;
 static bool  controllerLow = false;
+
+// V4: battery in millivolts, 0 = unknown (not read yet, or no sense pin)
+int controllerBatteryMv() {
+  return (int)batteryMv;
+}
 
 bool controllerBatteryLow() {
   return controllerLow;
@@ -89,12 +96,13 @@ static void checkSupply(bool carMayMove) {
 
 #ifdef BATTERY_SENSE_PIN
   // Real battery voltage, smoothed. Under 2.5 V there is no battery: USB power only.
-  static float batteryMv = 0;
+  static bool haveReading = false;
   if (batteryPinReadable()) {   // not while the pin runs the rumble motor or just sent light data
     float mv = analogReadMilliVolts(BATTERY_SENSE_PIN) * (float)BATTERY_SENSE_DIVIDER;
-    batteryMv = batteryMv == 0 ? mv : batteryMv + (mv - batteryMv) * 0.01;
+    batteryMv = haveReading ? batteryMv + (mv - batteryMv) * 0.01 : mv;
+    haveReading = true;
   }
-  bool batteryPresent = batteryMv == 0 || batteryMv > BATTERY_PRESENT_MV;   // not read yet: assume yes
+  bool batteryPresent = !haveReading || batteryMv > BATTERY_PRESENT_MV;   // not read yet: assume yes. 0 mV = no battery (USB only)
   bool agreed = controllerLow ? !batteryPresent || batteryMv > BATTERY_OK_MV : batteryPresent && batteryMv < BATTERY_LOW_MV;   // true = time to switch the warning
 #else
   bool agreed = controllerLow ? supplyShare > SUPPLY_OK : supplyShare < SUPPLY_LOW;
@@ -163,6 +171,8 @@ void savePower(bool carMayMove) {
   if (touched()) lastTouched = millis();
   unsigned long idle = millis() - lastTouched;
 
+  if (dimmed && (leftTrigger.down || rightTrigger.down)) triggerBlock = true;   // a bump that woke the screen is not a command
+  if (!leftTrigger.down && !rightTrigger.down) triggerBlock = false;
   bool dim = idle >= DIM_AFTER_MS;
   if (dim != dimmed) u8g2.setContrast(dim ? 1 : 255);
   dimmed = dim;

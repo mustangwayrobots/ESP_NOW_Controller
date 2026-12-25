@@ -95,6 +95,7 @@ void loopBindingMode() {
   static bool started = false;
   static unsigned long searchStart = 0;
   readInputs();
+  updateLights(false);               // blue and blinking while pairing (V4)
 
   if (!started) {                    // came here by holding MENU: wait for the release
     if (menuButton.down) {

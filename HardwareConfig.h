@@ -75,7 +75,9 @@
   #define SELECT_BUTTON_PIN 8
   #define UP_BUTTON_PIN     1
   #define DOWN_BUTTON_PIN   2        // read at start-up: holding it while switching on must not stop the boot
-  #define LEFT_TRIGGER_PIN  9        // holding it at power-on puts the chip in download mode
+  #define LEFT_TRIGGER_PIN  9        // holding it at power-on puts the chip in download mode.
+                             // To avoid that, swap the two numbers: LEFT_TRIGGER_PIN 8 and SELECT_BUTTON_PIN 9
+                             // (needs a board change too: nothing in the firmware depends on which is which)
   #define RIGHT_TRIGGER_PIN 21       // behind a 1k resistor, because the chip prints on this pin at start-up
   #define PIEZO_PIN         20
   // GPIO0 does three jobs: battery voltage (analog input, the default), lights (WS2812 data)
