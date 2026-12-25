@@ -159,6 +159,11 @@ void loopNormalMode() {
   else if (stickAtRest() && stickCenterKnown() && !upButton.down && !stickButton.down &&
            !leftTrigger.down && !rightTrigger.down) stickReady = true;
 
+  // A car held by the referee must not jump when it is freed, whatever the hands are doing
+  // then: the stick (and triggers) must be let go once more first. The car's own state
+  // arrives with every reply, so this is known before the car is freed.
+  if (carRefState == STATE_FROZEN || carRefState == STATE_COUNTDOWN) stickReady = false;
+
   // --- 4. Screen ---
   static uint8_t channel = getRadioChannel();
   char channelText[8];

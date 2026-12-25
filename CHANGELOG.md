@@ -9,7 +9,7 @@ The car and the controller must run the same **protocol version**.
 - Protocol version 4. Update the car and the controller together.
 - New settings: **Class code** (0 = off), **Match length**, and the action **Referee mode** for the teacher.
 - Referee mode: UP freezes every car of the class, DOWN frees them, SEL starts a match (3-2-1, GO, timer, freeze). Cars obey only if their controller has the same Class code.
-- When a car connects, the screen shows its colour and number ("Green 7") for 2.5 seconds, and on V4 the four lights show its colour. A frozen car shows FROZEN on the screen, purple lights and a buzz.
+- When a car connects, the screen shows its colour and number ("Green 7") for 2.5 seconds, and on V4 the four lights show its colour. A frozen car shows FROZEN on the screen, purple lights and a buzz. A freed car never jumps or fires: the stick and triggers must be let go once first. Referee mode needs SEL held for 2 seconds.
 
 ## 2026-12-25
 

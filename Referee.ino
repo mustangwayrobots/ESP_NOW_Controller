@@ -59,7 +59,24 @@ static void shout(uint8_t command, const char *big) {
   }
 }
 
+// A light guard against pressing it by accident (or for fun): SEL must be held for 2 seconds.
+// It is not a lock. A student who knows the class code can still do it, so the teacher's
+// controller should be the only one that is used for it, and a frozen car frees itself.
+static bool heldLongEnough() {
+  unsigned long start = millis();
+  while (selectButton.down && millis() - start < 2000) {
+    showStatus("REFEREE", "", "Keep holding", "SEL for 2 seconds");
+    delay(10);
+    readInputs();
+  }
+  if (selectButton.down) return true;
+  showStatus("REFEREE", "", "Hold SEL", "for 2 seconds");
+  waitStopped(1200);
+  return false;
+}
+
 void runReferee() {
+  if (!heldLongEnough()) return;
   if (currentSettings[SET_CLASS_CODE] == 0) {
     showStatus("REFEREE", "", "Set Class", "code first");
     waitStopped(1800);
