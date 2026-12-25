@@ -79,7 +79,8 @@ static void showConnected(const char* channelText, bool stickReady) {
   if (carRefState != STATE_FREE) {
     static const char* const text[] = {"", "FROZEN", "GET READY", "MATCH"};
     static const char* const foot[] = {"", "Referee holds the car", "Wait for GO", "Drive!"};
-    showStatus("REFEREE", channelText, text[carRefState & 3], foot[carRefState & 3]);
+    bool mustLetGo = carRefState == STATE_MATCH && !stickReady;   // held through GO: the car waits
+    showStatus("REFEREE", channelText, text[carRefState & 3], mustLetGo ? "Let go of the stick" : foot[carRefState & 3]);
     return;
   }
   if (carIdSeen && stickReady && millis() < carNameUntil) {
