@@ -73,7 +73,7 @@ extern bool carPaired;                     // false if no car is saved in flash
 
 // Inputs.ino
 extern Button menuButton, selectButton, stickButton, upButton, downButton;
-extern Button leftTrigger, rightTrigger;   // only read on boards that have triggers (V4)
+extern Button leftTrigger, rightTrigger;   // only read on boards that have triggers (V5)
 extern int  stickThrottle;                 // raw ADC reading, forward/back stick
 extern int  stickSteer;                    // raw ADC reading, left/right stick
 
@@ -95,7 +95,7 @@ extern uint8_t bindDriveChannel;           // drive channel offered to the car w
 // MotorControl.ino
 extern int driveFlip;                      // 0 normal, 1 left/right mirrored, 2 forward/back swapped (hold DOWN)
 
-// Lights and rumble (V4 only: Lights.ino). On other boards these do nothing.
+// Lights and rumble (V5 only: Lights.ino). On other boards these do nothing.
 void rumble(unsigned long ms);
 void updateLights(bool linked);
 void lightsOff();
@@ -106,4 +106,4 @@ bool batteryPinReadable();
 extern int  lightSignalDbm, lightCarMv;
 extern bool lightCarLow;
 extern bool controllerIdle;   // screen dimmed: nobody is using the controller
-const int LIGHT_COUNT = 4;    // lights on the V4 board (Lights.ino)
+const int LIGHT_COUNT = 4;    // lights on the V5 board (Lights.ino)
