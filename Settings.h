@@ -39,6 +39,8 @@ enum SettingId {
   SET_MATCH_SECONDS,   // 23
   SET_REFEREE,         // 24 (menu action, nothing saved)
   SET_CAR_SOUNDS,      // 25
+  SET_RECORD_RUN,      // 26 (menu action, nothing saved)
+  SET_PLAY_RUN,        // 27 (menu action, nothing saved)
   SETTING_COUNT        // always last: this is the number of settings
 };
 
@@ -95,6 +97,8 @@ constexpr Setting settingsTable[] = {
   {SET_CAR_SOUNDS,    "Car sounds",      KIND_YES_NO,      0,    1,   1, "The car hums through its motors when it connects. SEL is the horn."},
   {SET_MATCH_SECONDS, "Match length",    KIND_SECONDS,    10,  600, 120, "Referee only: how long a match runs after the 3-2-1."},
   {SET_REFEREE,       "Referee mode",    KIND_ACTION,      0,    0,   0, "Teacher: freeze or free every car of the class, or start a match."},
+  {SET_RECORD_RUN,    "Record a run",    KIND_ACTION,      0,    0,   0, "Drive a route (up to 30 s). Press SEL to finish. The wheels are saved, not the weapon."},
+  {SET_PLAY_RUN,      "Play the run",    KIND_ACTION,      0,    0,   0, "The car drives the saved route by itself. Touch the stick or any button to stop."},
   {SET_PAIR_CAR,      "Pair a car",      KIND_ACTION,      0,    0,   0, "Pairs with a new car. Hold the car's bind button while turning it on."},
   {SET_DEFAULTS,      "Factory reset",   KIND_ACTION,      0,    0,   0, "Resets all settings. Pairing and stick calibration are kept."},
   {SET_INFO_HELP,     "Help",            KIND_ACTION,      0,    0,   0, "UP/DN turn pages. In the settings list, press the stick for help on an item."},
