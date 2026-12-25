@@ -43,7 +43,8 @@
 // Version 2: 27-byte packet that starts with the version.
 // Version 3: Long Range mode, and the car reports how well it hears the controller.
 // Version 4: car colour and number, class code, and referee commands.
-const uint8_t PROTOCOL_VERSION = 4;
+// Version 5: car sounds (the sound field in the drive packet).
+const uint8_t PROTOCOL_VERSION = 5;
 
 enum PacketType : uint8_t {
   PKT_BIND_REQUEST = 0,  // controller -> everyone: "I want to pair"
