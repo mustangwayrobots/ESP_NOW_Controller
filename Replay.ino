@@ -68,7 +68,7 @@ static void saveRun() {
 }
 
 bool anyInputTouched() {
-  return menuButton.down || selectButton.down || stickButton.down || upButton.down || downButton.down ||
+  return menuButton.down || selectButton.down || rightButton.down || stickButton.down || upButton.down || downButton.down ||
          leftTrigger.down || rightTrigger.down;
 }
 
@@ -116,7 +116,7 @@ static void stopRun(const char* why, bool needRest) {
 void runRecordStep(bool stickReady) {
   if (runMode != RUN_RECORDING) return;
   unsigned long now = millis();
-  bool stopAsked = (selectButton.pressed || menuButton.pressed) && now - runBegan > 400;
+  bool stopAsked = (selectButton.pressed || rightButton.pressed || menuButton.pressed) && now - runBegan > 400;
   if (stopAsked || !carLinked() || runCount >= RUN_MAX_SAMPLES) {
     bool ok = runCount >= RUN_MIN_SAMPLES;
     runMode = RUN_OFF;
@@ -183,7 +183,7 @@ void drawRunScreen(const char* channelText) {
   unsigned long now = millis();
   if (runMode == RUN_RECORDING) {
     snprintf(big, sizeof(big), "%d s", (int)(runMoved ? (now - runStarted) / 1000 : 0));
-    showStatus("RECORDING", channelText, big, runMoved ? "SEL = finish" : "Push stick to start");
+    showStatus("RECORDING", channelText, big, runMoved ? BTN_OK " = finish" : "Push stick to start");
   } else if (runMode == RUN_COUNTDOWN) {
     snprintf(big, sizeof(big), "%d", (int)((RUN_COUNTDOWN_MS - (now - runStarted) + 999) / 1000));
     showStatus("REPLAY", channelText, big, "Hands off! Touch=stop");

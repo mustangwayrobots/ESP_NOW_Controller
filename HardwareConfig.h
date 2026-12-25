@@ -25,6 +25,25 @@
  */
 #pragma once
 
+// Words on the screens and in the help for the buttons. V1 and V2 have four buttons and a
+// stick press. V5 has a five-way pad (UP, DOWN, LEFT, RIGHT, OK) and two triggers.
+//   BTN_OK    chooses and saves             BTN_BACK  opens the menu, goes back, cancels
+//   BTN_SPIN  spins the car, shows help     BTN_PLAY  plays the tune in the menu
+#if defined(HARDWARE_V5)
+  #define FIVE_BUTTONS
+  #define BTN_OK    "OK"
+  #define BTN_BACK  "LEFT"
+  #define BTN_HELP  "the left trigger"
+  #define BTN_SPIN  "left trigger"
+  #define BTN_PLAY  "L-TRIG"
+#else
+  #define BTN_OK    "SEL"
+  #define BTN_BACK  "MENU"
+  #define BTN_HELP  "the stick"
+  #define BTN_SPIN  "stick button"
+  #define BTN_PLAY  "STICK"
+#endif
+
 #if (defined(HARDWARE_V1) + defined(HARDWARE_V2) + defined(HARDWARE_V5)) > 1
   #error "Pick only one board: HARDWARE_V1, HARDWARE_V2 or HARDWARE_V5"
 #endif
@@ -70,12 +89,14 @@
   #define OLED_SCL_PIN      6
   #define JOYSTICK_THROTTLE_PIN 3    // forward/back
   #define JOYSTICK_STEER_PIN    4    // left/right
-  #define SPIN_BUTTON_PIN   7        // pressing the stick
-  #define MENU_BUTTON_PIN   10
-  #define SELECT_BUTTON_PIN 9        // holding it at power-on puts the chip in download mode (blank screen)
+  // Five-way pad: UP and DOWN move, LEFT goes back (and opens the menu), RIGHT goes in, OK chooses.
   #define UP_BUTTON_PIN     1
   #define DOWN_BUTTON_PIN   2        // read at start-up: holding it while switching on must not stop the boot
-  #define LEFT_TRIGGER_PIN  8        // (GPIO8 is a strapping pin too, but harmless on its own at power-on)
+  #define MENU_BUTTON_PIN   10       // LEFT: menu, back, cancel. Held at power-on = pairing
+  #define RIGHT_BUTTON_PIN  7        // RIGHT: open an item, save (same as OK)
+  #define SELECT_BUTTON_PIN 9        // OK. Holding it at power-on puts the chip in download mode (blank screen)
+  // Triggers
+  #define SPIN_BUTTON_PIN   8        // left trigger: spins the car; help and tune preview in the menu
   #define RIGHT_TRIGGER_PIN 21       // behind a 1k resistor, because the chip prints on this pin at start-up
   #define PIEZO_PIN         20
   // GPIO0 does three jobs: battery voltage (analog input, the default), lights (WS2812 data)

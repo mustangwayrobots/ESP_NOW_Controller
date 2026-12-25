@@ -7,7 +7,7 @@
  *   upButton.down        true for as long as UP is held
  */
 Button menuButton, selectButton, stickButton, upButton, downButton;
-Button leftTrigger, rightTrigger;   // stay up on boards without triggers
+Button rightButton, rightTrigger;   // stay up on boards without them
 int stickThrottle = STICK_CENTER_DEFAULT;
 int stickSteer    = STICK_CENTER_DEFAULT;
 
@@ -46,8 +46,8 @@ void readInputs() {
   updateButton(stickButton,  SPIN_BUTTON_PIN);
   updateButton(upButton,     UP_BUTTON_PIN);
   updateButton(downButton,   DOWN_BUTTON_PIN);
-#ifdef LEFT_TRIGGER_PIN
-  updateButton(leftTrigger,  LEFT_TRIGGER_PIN);
+#ifdef FIVE_BUTTONS
+  updateButton(rightButton,  RIGHT_BUTTON_PIN);
   updateButton(rightTrigger, RIGHT_TRIGGER_PIN);
 #endif
 }
@@ -55,7 +55,7 @@ void readInputs() {
 bool anyButtonPressed() {
   return menuButton.pressed || selectButton.pressed || stickButton.pressed ||
          upButton.pressed || downButton.pressed ||
-         leftTrigger.pressed || rightTrigger.pressed;
+         rightButton.pressed || rightTrigger.pressed;
 }
 
 static unsigned long holdStart = 0;

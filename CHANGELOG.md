@@ -26,6 +26,7 @@ The car and the controller must run the same **protocol version**.
 - **Four lights.** The first two show the radio signal: green is good, orange so-so, red weak, blue and blinking when the car does not answer. The last two show the battery of the car and the controller: green is fine, orange is getting low, red and blinking means charge it. They go off when the screen dims.
 - **Rumble:** a short buzz when the car connects, a firing buzz when you start the weapon, a longer one when the link is lost.
 - V5 reads its own battery and warns below 3.6 V (back to normal above 3.7 V), instead of guessing from the stick.
+- **V5 has a five-way pad:** UP, DOWN, LEFT, RIGHT and OK. LEFT opens the menu and goes back, RIGHT and OK go in and save, UP and DOWN move and change. The left trigger spins the car and shows help in the menu, so V5 has no stick press. Screens say OK and LEFT instead of SEL and MENU.
 - No change for V1 and V2.
 
 ## 2026-12-24

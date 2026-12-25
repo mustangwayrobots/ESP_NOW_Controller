@@ -12,14 +12,13 @@
 #include <Preferences.h>
 #include <Wire.h>
 #include <U8g2lib.h>
-#include "ConfigData.h"
-
 // --- Board choice: change HARDWARE_V1 below to HARDWARE_V2 or HARDWARE_V5 for those boards ---
 // (A build that passes -DHARDWARE_Vx, like the GitHub flasher build, overrides this.)
 #if !defined(HARDWARE_V1) && !defined(HARDWARE_V2) && !defined(HARDWARE_V5)
   #define HARDWARE_V1
 #endif
 #include "HardwareConfig.h" // Pin numbers and screen type per board
+#include "ConfigData.h"
 
 // The GitHub build passes the commit it was built from; Arduino IDE builds do not
 #ifndef BUILD_COMMIT
@@ -73,8 +72,8 @@ void setup() {
   pinMode(SPIN_BUTTON_PIN, INPUT_PULLUP);
   pinMode(UP_BUTTON_PIN, INPUT_PULLUP);
   pinMode(DOWN_BUTTON_PIN, INPUT_PULLUP);
-#ifdef LEFT_TRIGGER_PIN
-  pinMode(LEFT_TRIGGER_PIN, INPUT_PULLUP);
+#ifdef FIVE_BUTTONS
+  pinMode(RIGHT_BUTTON_PIN, INPUT_PULLUP);
   pinMode(RIGHT_TRIGGER_PIN, INPUT_PULLUP);
 #endif
 #ifdef BATTERY_SENSE_PIN

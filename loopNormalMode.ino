@@ -35,7 +35,7 @@ static void showWaiting(const char* channelText) {
   bool noReply = radioOnlySince != 0 && millis() - radioOnlySince >= NO_REPLY_AFTER_MS;
 
   if (!carPaired) {
-    showStatus("NOT PAIRED", channelText, "No car", "Press SEL to pair");
+    showStatus("NOT PAIRED", channelText, "No car", "Press " BTN_OK " to pair");
   } else if (isRecent(lastMismatchTime, MISMATCH_SHOW_MS)) {
     showStatus("FIRMWARE", channelText, "Mismatch",
                carProtocol < PROTOCOL_VERSION ? "Update the car" : "Update this remote");
@@ -97,7 +97,7 @@ static void showConnected(const char* channelText, bool stickReady) {
   } else {
     if (notReadySince == 0) notReadySince = millis();
     bool stuck = millis() - notReadySince > 3000;
-    showStatus("CONNECTED", channelText, "Let go", stuck ? "Or MENU: calibrate" : "of the stick to start");
+    showStatus("CONNECTED", channelText, "Let go", stuck ? "Or " BTN_BACK ": calibrate" : "of the stick to start");
   }
 }
 
@@ -158,7 +158,7 @@ void loopNormalMode() {
 
   if (millis() - lastLinkedTime > REARM_AFTER_MS) stickReady = false;
   else if (stickAtRest() && stickCenterKnown() && !upButton.down && !stickButton.down &&
-           !leftTrigger.down && !rightTrigger.down) stickReady = true;
+           !rightTrigger.down) stickReady = true;
 
   // A car held by the referee must not jump when it is freed, whatever the hands are doing
   // then: the stick (and triggers) must be let go once more first. The car's own state
@@ -185,7 +185,7 @@ void loopNormalMode() {
 
   // --- 5. Work out what to send ---
   // The stick button or the left trigger spins the car. UP or the right trigger runs the weapon.
-  bool spinHeld   = stickButton.down || (leftTrigger.down && !triggerBlock);
+  bool spinHeld   = stickButton.down && !triggerBlock;
   bool weaponHeld = upButton.down || (rightTrigger.down && !triggerBlock);
   if (stickReady && linked && ((rightTrigger.pressed && !triggerBlock) || upButton.pressed)) rumble(80);
   bool replaying = runStep(linked, stickReady);       // a saved run is driving the car

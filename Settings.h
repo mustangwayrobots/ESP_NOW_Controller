@@ -76,7 +76,7 @@ constexpr Setting settingsTable[] = {
   {SET_START_POWER,   "Start power",     KIND_PERCENT,     0,   40,  10, "Raise it until a tiny push makes the car creep. Too high makes it jump."},
   {SET_STEER_RATE,    "Steer rate",      KIND_PERCENT,     0,  100,  40, "How strongly the car turns. Lower gives gentler turns."},
   {SET_STEER_EXPO,    "Steer expo",      KIND_PERCENT,     0,  100,  60, "Softens steering near center for fine control. 0% is linear."},
-  {SET_SPIN_SPEED,    "Spin speed",      KIND_PERCENT,     0,  100, 100, "Fastest spin with the stick button held. 100% is your Max speed."},
+  {SET_SPIN_SPEED,    "Spin speed",      KIND_PERCENT,     0,  100, 100, "Fastest spin with the " BTN_SPIN " held. 100% is your Max speed."},
   // --- Driving straight ---
   {SET_FORWARD_TRIM,  "Fwd trim",        KIND_TRIM,      -50,   50,   0, "Fixes drift going forward. + slows left wheel, - slows right wheel."},
   {SET_REVERSE_TRIM,  "Rev trim",        KIND_TRIM,      -50,   50,   0, "Fixes drift in reverse. + slows left wheel, - slows right wheel."},
@@ -91,15 +91,15 @@ constexpr Setting settingsTable[] = {
   {SET_WEAPON_ON,     "Weapon on",       KIND_DEGREES,     0,  180, 180, "Weapon servo angle while UP is held."},
   {SET_WEAPON_OFF,    "Weapon off",      KIND_DEGREES,     0,  180,   0, "Weapon servo angle when UP is released."},
   // --- The controller ---
-  {SET_POWER_ON_TUNE, "Startup tune",    KIND_TUNE,        0, NUM_SONGS - 1, 0, "Tune played at power on. Press the stick to hear it."},
+  {SET_POWER_ON_TUNE, "Startup tune",    KIND_TUNE,        0, NUM_SONGS - 1, 0, "Tune played at power on. Press " BTN_HELP " to hear it."},
   {SET_CLASS_CODE,    "Class code",      KIND_NUMBER,      0,   99,   0, "0 = off. Use the same number as the teacher's referee controller."},
   {SET_MATCH_SECONDS, "Match length",    KIND_SECONDS,    10,  600, 120, "Referee only: how long a match runs after the 3-2-1."},
   {SET_REFEREE,       "Referee mode",    KIND_ACTION,      0,    0,   0, "Teacher: freeze or free every car of the class, or start a match."},
-  {SET_RECORD_RUN,    "Record a run",    KIND_ACTION,      0,    0,   0, "Drive a route (up to 30 s). Press SEL to finish. The wheels are saved, not the weapon."},
+  {SET_RECORD_RUN,    "Record a run",    KIND_ACTION,      0,    0,   0, "Drive a route (up to 30 s). Press " BTN_OK " to finish. The wheels are saved, not the weapon."},
   {SET_PLAY_RUN,      "Play the run",    KIND_ACTION,      0,    0,   0, "The car drives the saved route by itself. Touch the stick or any button to stop."},
   {SET_PAIR_CAR,      "Pair a car",      KIND_ACTION,      0,    0,   0, "Pairs with a new car. Hold the car's bind button while turning it on."},
   {SET_DEFAULTS,      "Factory reset",   KIND_ACTION,      0,    0,   0, "Resets all settings. Pairing and stick calibration are kept."},
-  {SET_INFO_HELP,     "Help",            KIND_ACTION,      0,    0,   0, "UP/DN turn pages. In the settings list, press the stick for help on an item."},
+  {SET_INFO_HELP,     "Help",            KIND_ACTION,      0,    0,   0, "UP/DN turn pages. In the settings list, press " BTN_HELP " for help on an item."},
   // --- Hidden: must stay at the end ---
   {SET_ZERO_THROTTLE, "Throttle zero",   KIND_HIDDEN,      0, 4095, STICK_CENTER_DEFAULT, ""},
   {SET_ZERO_STEER,    "Steer zero",      KIND_HIDDEN,      0, 4095, STICK_CENTER_DEFAULT, ""},

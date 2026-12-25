@@ -72,7 +72,7 @@ extern bool carPaired;                     // false if no car is saved in flash
 
 // Inputs.ino
 extern Button menuButton, selectButton, stickButton, upButton, downButton;
-extern Button leftTrigger, rightTrigger;   // only read on boards that have triggers (V5)
+extern Button rightButton, rightTrigger;    // only read on the five-button board (V5); the left trigger is stickButton
 extern int  stickThrottle;                 // raw ADC reading, forward/back stick
 extern int  stickSteer;                    // raw ADC reading, left/right stick
 

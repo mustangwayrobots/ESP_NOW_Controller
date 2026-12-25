@@ -205,13 +205,13 @@ void drawEdit(int row, int value) {
   const Setting &s = settingsTable[row];
   char val[22];
   formatSettingValue(s.kind, value, val, sizeof(val), true);
-  const char* hint = "UP/DN change SEL=save";
+  const char* hint = "UP/DN change " BTN_OK "=save";
 
   switch (s.id) {
-    case SET_PAIR_CAR:      strcpy(val, "Pair now?"); hint = "SEL=yes MENU=cancel";   break;
-    case SET_DEFAULTS:      strcpy(val, "Reset?");    hint = "SEL=reset MENU=cancel"; break;
-    case SET_TEST_TRIM:     hint = "SEL=save + run test";                             break;
-    case SET_POWER_ON_TUNE: hint = "SEL=save STICK=play";                             break;
+    case SET_PAIR_CAR:      strcpy(val, "Pair now?"); hint = BTN_OK "=yes " BTN_BACK "=cancel";   break;
+    case SET_DEFAULTS:      strcpy(val, "Reset?");    hint = BTN_OK "=reset " BTN_BACK "=cancel"; break;
+    case SET_TEST_TRIM:     hint = BTN_OK "=save + run test";                             break;
+    case SET_POWER_ON_TUNE: hint = BTN_OK "=save " BTN_PLAY "=play";                             break;
     default: break;
   }
 

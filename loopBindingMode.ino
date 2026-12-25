@@ -57,7 +57,7 @@ static void searchForCar(unsigned long searchStart) {
   char timeLeft[12];
   snprintf(timeLeft, sizeof(timeLeft), "%lus", (BIND_TIMEOUT_MS - elapsed) / 1000 + 1);
   bool firstHint = (elapsed / 3000) % 3 != 2;
-  showStatus("PAIRING", timeLeft, "Searching", firstHint ? "Car: BIND + power on" : "MENU=cancel");
+  showStatus("PAIRING", timeLeft, "Searching", firstHint ? "Car: BIND + power on" : BTN_BACK "=cancel");
 
   if (millis() - lastSend > BIND_SEND_MS) {
     lastSend = millis();
@@ -99,7 +99,7 @@ void loopBindingMode() {
 
   if (!started) {                    // came here by holding MENU: wait for the release
     if (menuButton.down) {
-      showStatus("PAIRING", "", "Release", "Let go of MENU");
+      showStatus("PAIRING", "", "Release", "Let go of " BTN_BACK);
       delay(10);
       return;
     }
