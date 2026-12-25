@@ -84,6 +84,8 @@ extern volatile int carProtocol;                  // the protocol version of tha
 extern volatile int carBatteryMv;                 // car battery from the last telemetry
 extern volatile int carSignalDbm;                 // signal strength in dBm, the weaker of the two directions
 extern volatile bool radioBusy;                   // the last packet is still being sent
+extern volatile uint16_t carIdSeen;                // the car's colour and number, from the last telemetry (0 = unknown)
+extern volatile uint8_t carRefState;              // what the car says the referee made it do (RefState)
 
 // setupBindingMode.ino (written by the radio callback)
 extern volatile bool carAnswered;          // a car has acknowledged our bind request
@@ -101,5 +103,13 @@ extern bool triggerBlock;   // a trigger was held on a dimmed screen: ignore it 
 bool batteryPinReadable();
 extern int  lightSignalDbm, lightCarMv;
 extern bool lightCarLow;
+extern uint16_t lightCarId;                // colour shown on the lights for a moment after connecting
+extern unsigned long lightShowIdUntil;
+extern uint8_t lightRefState;              // frozen / countdown shown on the lights
 extern bool controllerIdle;   // screen dimmed: nobody is using the controller
+// Referee.ino (other tabs test HAS_REFEREE to know that carRefState exists)
+#define HAS_REFEREE
+extern const char* const CAR_COLOR_NAMES[8];
+extern const uint8_t CAR_COLOR_RGB[8][3];
+void runReferee();                         // menu action: the teacher's screen
 const int LIGHT_COUNT = 4;    // lights on the V5 board (Lights.ino)

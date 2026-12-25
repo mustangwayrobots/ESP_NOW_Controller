@@ -16,6 +16,8 @@ volatile int carProtocol = 0;
 volatile int carBatteryMv = 0;
 volatile int carSignalDbm = 0;
 volatile bool radioBusy = false;
+volatile uint16_t carIdSeen = 0;
+volatile uint8_t carRefState = STATE_FREE;
 
 void setupNormalMode() {
   carPaired = readStoredMac(cachedCarMac);
@@ -43,6 +45,8 @@ void setupNormalMode() {
     const RC_Packet_Structure *incoming = (const RC_Packet_Structure*)data;
     if (incoming->packetType != PKT_TELEMETRY) return;
     carBatteryMv = incoming->battery;
+    carIdSeen    = incoming->carId;
+    carRefState  = incoming->refState;
     // The link is only as good as its weaker direction: how we hear the car, or how it hears us
     carSignalDbm = min((int)recv_info->rx_ctrl->rssi, (int)incoming->signal);
     lastTelemetryTime = timeStamp();

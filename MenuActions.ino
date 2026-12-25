@@ -10,6 +10,7 @@ void selectItem() {
 
   if (s.id == SET_INFO_HELP) { showHelp(0); return; }
   if (s.id == SET_CALIBRATE) { calibrateStick(); showList(); return; }
+  if (s.id == SET_REFEREE)   { runReferee(); showList(); return; }
 
   menuScreen = MENU_EDIT;                  // "Pair a car" and "Factory reset" ask first
   editValue  = currentSettings[s.id];
