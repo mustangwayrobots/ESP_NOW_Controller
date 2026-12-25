@@ -6,9 +6,11 @@ The car and the controller must run the same **protocol version**.
 ## 2026-12-25
 
 ### New board: controller V4 (not built or tested yet)
-- Support for the new V4 controller (gamepad shape, two trigger buttons). It appears as V4 on the flasher.
+- Support for the new V4 controller (gamepad shape). It appears as V4 on the flasher.
+- **Left trigger spins the car** (like pressing the stick) and **right trigger runs the weapon** (like UP). The old buttons still work. Holding a trigger while switching on does not fire the weapon: let go of the stick and triggers first, as before.
+- **Four lights.** The first two show the radio signal: green is good, orange so-so, red weak, blue and blinking when the car does not answer. The last two show the battery of the car and the controller: green is fine, orange is getting low, red and blinking means charge it. They go off when the screen dims.
+- **Rumble:** a short buzz when the car connects, a firing buzz when you start the weapon, a longer one when the link is lost.
 - V4 reads its own battery and warns below 3.6 V (back to normal above 3.7 V), instead of guessing from the stick.
-- The triggers keep the controller awake. They have no other job in the car firmware yet.
 - No change for V1 and V2.
 
 ## 2026-12-24

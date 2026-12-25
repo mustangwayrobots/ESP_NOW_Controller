@@ -38,6 +38,7 @@ const float SUPPLY_RISE    = 0.01;      // 50% per second, once the stick is rea
                                         // estimate (stick held at power-on) is then soon gone
 const float SUPPLY_LEARN   = 0.2;       // share of the difference, while the car is kept stopped
 
+bool controllerIdle = false;         // the screen is dimmed: lights and rumble stay off
 static float supplyShare   = 1.0;    // estimate: the 3.3 V supply now, 1.0 = as at the calibration
 static int   stillChecks   = 0;
 static bool  supplyLearned = false;
@@ -89,9 +90,11 @@ static void checkSupply(bool carMayMove) {
 #ifdef BATTERY_SENSE_PIN
   // Real battery voltage, smoothed. Under 2.5 V there is no battery: USB power only.
   static float batteryMv = 0;
-  float mv = analogReadMilliVolts(BATTERY_SENSE_PIN) * (float)BATTERY_SENSE_DIVIDER;
-  batteryMv = batteryMv == 0 ? mv : batteryMv + (mv - batteryMv) * 0.01;
-  bool batteryPresent = batteryMv > BATTERY_PRESENT_MV;
+  if (batteryPinReadable()) {   // not while the pin runs the rumble motor or just sent light data
+    float mv = analogReadMilliVolts(BATTERY_SENSE_PIN) * (float)BATTERY_SENSE_DIVIDER;
+    batteryMv = batteryMv == 0 ? mv : batteryMv + (mv - batteryMv) * 0.01;
+  }
+  bool batteryPresent = batteryMv == 0 || batteryMv > BATTERY_PRESENT_MV;   // not read yet: assume yes
   bool agreed = controllerLow ? !batteryPresent || batteryMv > BATTERY_OK_MV : batteryPresent && batteryMv < BATTERY_LOW_MV;   // true = time to switch the warning
 #else
   bool agreed = controllerLow ? supplyShare > SUPPLY_OK : supplyShare < SUPPLY_LOW;
@@ -133,6 +136,7 @@ static void goToSleep() {
     }
   }
 
+  lightsOff();
   u8g2.setPowerSave(1);              // screen off
   esp_now_deinit();
   WiFi.mode(WIFI_OFF);
@@ -162,6 +166,7 @@ void savePower(bool carMayMove) {
   bool dim = idle >= DIM_AFTER_MS;
   if (dim != dimmed) u8g2.setContrast(dim ? 1 : 255);
   dimmed = dim;
+  controllerIdle = dim;
 
   // Never sleep with a computer connected: a sleeping ESP32 cannot be flashed
   if (idle >= SLEEP_AFTER_MS && !HWCDC::isPlugged()) {

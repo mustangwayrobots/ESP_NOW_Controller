@@ -67,6 +67,10 @@ static void showConnected(const char* channelText, bool stickReady) {
     if (smoothMv > BATTERY_OK_MV)  batteryLow = false;
   }
 
+  lightSignalDbm = lroundf(smoothDbm);
+  lightCarMv     = smoothMv;
+  lightCarLow    = batteryLow;
+
   if (stickReady) {
     notReadySince = 0;
     drawDriving(channelText, smoothMv, batteryLow, controllerBatteryLow(), lroundf(smoothDbm));
@@ -80,6 +84,7 @@ static void showConnected(const char* channelText, bool stickReady) {
 
 void loopNormalMode() {
   static bool stickReady = false;    // the stick was let go, so the car may move (see 2)
+  static bool wasLinkedForRumble = false;
 
   readInputs();
   savePower(stickReady);
@@ -100,6 +105,10 @@ void loopNormalMode() {
   if (linked && !wasLinked) soundConnected();
   if (!linked && wasLinked) soundLost();
   wasLinked = linked;
+  if (linked && !wasLinkedForRumble) rumble(120);        // buzz when the car connects
+  if (!linked && wasLinkedForRumble) rumble(300);        // longer when the link is lost
+  wasLinkedForRumble = linked;
+  updateLights(linked);
 
   // --- 2. The stick must be let go once before the car may move. This is asked at
   //        power-on, after the menu, and after a long loss of signal, so the car
@@ -114,7 +123,8 @@ void loopNormalMode() {
   }
 
   if (millis() - lastLinkedTime > REARM_AFTER_MS) stickReady = false;
-  else if (stickAtRest() && stickCenterKnown() && !upButton.down && !stickButton.down) stickReady = true;
+  else if (stickAtRest() && stickCenterKnown() && !upButton.down && !stickButton.down &&
+           !leftTrigger.down && !rightTrigger.down) stickReady = true;
 
   // --- 4. Screen ---
   static uint8_t channel = getRadioChannel();
@@ -130,12 +140,16 @@ void loopNormalMode() {
   }
 
   // --- 5. Work out what to send ---
-  if (stickReady) calculateDriveValues(stickThrottle, stickSteer, stickButton.down, upButton.down);
+  // The stick button or the left trigger spins the car. UP or the right trigger runs the weapon.
+  bool spinHeld   = stickButton.down || leftTrigger.down;
+  bool weaponHeld = upButton.down || rightTrigger.down;
+  if (stickReady && linked && (rightTrigger.pressed || upButton.pressed)) rumble(80);
+  if (stickReady) calculateDriveValues(stickThrottle, stickSteer, spinHeld, weaponHeld);
   else            calculateStopValues();
 
   bool active = SendingData.motor_A1 || SendingData.motor_A2 ||
                 SendingData.motor_B1 || SendingData.motor_B2 ||
-                upButton.down || stickButton.down;
+                weaponHeld || spinHeld;
 
   // --- 6. Send it: fast while driving, slower when parked or waiting. When replies stop
   //        coming, keep the speed up for a while: the car may still hear us, and it

@@ -90,3 +90,13 @@ extern volatile bool carAnswered;          // a car has acknowledged our bind re
 extern volatile bool carChosen;            // set by the loop: from now on bindingMac does not change
 extern uint8_t bindingMac[6];              // MAC of the car with the strongest signal so far
 extern uint8_t bindDriveChannel;           // drive channel offered to the car while pairing
+
+// Lights and rumble (V4 only: Lights.ino). On other boards these do nothing.
+void rumble(unsigned long ms);
+void updateLights(bool linked);
+void lightsOff();
+bool batteryPinReadable();
+extern int  lightSignalDbm, lightCarMv;
+extern bool lightCarLow;
+extern bool controllerIdle;   // screen dimmed: nobody is using the controller
+const int LIGHT_COUNT = 4;    // lights on the V4 board (Lights.ino)
