@@ -167,7 +167,7 @@ void loopNormalMode() {
   // at GO works, while a held stick or trigger still has to be let go first.
   if (carRefState == STATE_FROZEN) stickReady = false;
   if (carRefState == STATE_COUNTDOWN &&                      // a held weapon or spin button must not fire at GO
-      (upButton.down || stickButton.down || leftTrigger.down || rightTrigger.down)) stickReady = false;
+      (upButton.down || stickButton.down || rightTrigger.down)) stickReady = false;
 
   // --- 4. Screen ---
   static uint8_t channel = getRadioChannel();

@@ -69,7 +69,7 @@ static void saveRun() {
 
 bool anyInputTouched() {
   return menuButton.down || selectButton.down || rightButton.down || stickButton.down || upButton.down || downButton.down ||
-         leftTrigger.down || rightTrigger.down;
+         rightTrigger.down;
 }
 
 // Menu action. Returns true if it started (the menu closes), false after showing why not.
