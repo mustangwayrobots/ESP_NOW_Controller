@@ -91,6 +91,20 @@ extern volatile bool carChosen;            // set by the loop: from now on bindi
 extern uint8_t bindingMac[6];              // MAC of the car with the strongest signal so far
 extern uint8_t bindDriveChannel;           // drive channel offered to the car while pairing
 
+// Replay.ino
+bool anyInputTouched();                    // any button, trigger or the stick button is down
+bool startRun(bool record);                // menu action: begin recording or playing a run
+bool runActive();                          // recording or playing now
+bool runStep(bool linked, bool stickReady);   // true while a replay supplies the packet
+void runRecordStep(bool stickReady);       // call after the stick was turned into SendingData
+void drawRunScreen(const char* channelText);
+void loadRun();
+extern bool runAbortedNeedsRest;           // a replay was stopped by a touch: the stick must be let go first
+
+// MotorControl.ino
+extern int lastLeftSpeed, lastRightSpeed;  // what the last stick position asked of each wheel, -255 to 255
+void calculateReplayValues(int left, int right);
+
 // Lights and rumble (V5 only: Lights.ino). On other boards these do nothing.
 void rumble(unsigned long ms);
 void updateLights(bool linked);

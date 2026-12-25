@@ -35,6 +35,8 @@ enum SettingId {
   SET_CALIBRATE,       // 19 (menu action, nothing saved)
   SET_PAIR_CAR,        // 20 (menu action, nothing saved)
   SET_START_POWER,     // 21
+  SET_RECORD_RUN,      // 22 (menu action, nothing saved)
+  SET_PLAY_RUN,        // 23 (menu action, nothing saved)
   SETTING_COUNT        // always last: this is the number of settings
 };
 
@@ -87,6 +89,8 @@ constexpr Setting settingsTable[] = {
   {SET_WEAPON_OFF,    "Weapon off",      KIND_DEGREES,     0,  180,   0, "Weapon servo angle when UP is released."},
   // --- The controller ---
   {SET_POWER_ON_TUNE, "Startup tune",    KIND_TUNE,        0, NUM_SONGS - 1, 0, "Tune played at power on. Press the stick to hear it."},
+  {SET_RECORD_RUN,    "Record a run",    KIND_ACTION,      0,    0,   0, "Drive a route (up to 30 s). Press SEL to finish. The wheels are saved, not the weapon."},
+  {SET_PLAY_RUN,      "Play the run",    KIND_ACTION,      0,    0,   0, "The car drives the saved route by itself. Touch the stick or any button to stop."},
   {SET_PAIR_CAR,      "Pair a car",      KIND_ACTION,      0,    0,   0, "Pairs with a new car. Hold the car's bind button while turning it on."},
   {SET_DEFAULTS,      "Factory reset",   KIND_ACTION,      0,    0,   0, "Resets all settings. Pairing and stick calibration are kept."},
   {SET_INFO_HELP,     "Help",            KIND_ACTION,      0,    0,   0, "UP/DN turn pages. In the settings list, press the stick for help on an item."},

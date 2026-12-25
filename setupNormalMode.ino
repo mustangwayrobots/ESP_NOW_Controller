@@ -18,6 +18,7 @@ volatile int carSignalDbm = 0;
 volatile bool radioBusy = false;
 
 void setupNormalMode() {
+  loadRun();
   carPaired = readStoredMac(cachedCarMac);
   WiFi.mode(WIFI_STA);                       // the MAC address can only be read with Wi-Fi on
   uint8_t channel = getRadioChannel();
