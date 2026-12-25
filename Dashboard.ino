@@ -87,7 +87,7 @@ static void dashCommand(char *line) {
 // True only when nobody is driving: stick at rest, no drive or weapon button held, and no wheel being driven.
 // (Both inputs of a wheel equal means stopped or braking, not driving.)
 static bool dashCarIdle() {
-  return stickAtRest() && !upButton.down && !stickButton.down && !leftTrigger.down && !rightTrigger.down &&
+  return stickAtRest() && !upButton.down && !stickButton.down && !rightTrigger.down &&
          SendingData.motor_A1 == SendingData.motor_A2 && SendingData.motor_B1 == SendingData.motor_B2;
 }
 

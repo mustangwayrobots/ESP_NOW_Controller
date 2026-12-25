@@ -38,7 +38,7 @@ static bool measureStickCenter(int &centerThrottle, int &centerSteer) {
 // Shows the calibration screen until the stick is calibrated or MENU is pressed
 void calibrateStick() {
   while (true) {
-    showStatus("CALIBRATE", "MENU=skip", "Let go", "of stick + press SEL");
+    showStatus("CALIBRATE", BTN_BACK "=skip", "Let go", "of stick + press " BTN_OK);
     waitingPass();
     if (menuButton.pressed) return;
     if (!selectButton.pressed) continue;

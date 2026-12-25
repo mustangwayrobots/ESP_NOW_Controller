@@ -112,8 +112,10 @@ Draft, not built. Same screen, stick and charger as V2, plus two trigger buttons
 | Function | Macro | V5 |
 | --- | --- | --- |
 | Down button | `DOWN_BUTTON_PIN` | GPIO2 (was GPIO0) |
-| Select button | `SELECT_BUTTON_PIN` | GPIO9 (was GPIO8; holding it at power-on = download mode, blank screen) |
-| Left trigger | `LEFT_TRIGGER_PIN` | GPIO8 |
+| OK (was Select) | `SELECT_BUTTON_PIN` | GPIO9 (holding it at power-on = download mode, blank screen) |
+| LEFT (menu, back) | `MENU_BUTTON_PIN` | GPIO10 |
+| RIGHT | `RIGHT_BUTTON_PIN` | GPIO7 (the old stick press pin; the stick press is gone) |
+| Left trigger (spin, help) | `SPIN_BUTTON_PIN` | GPIO8 |
 | Right trigger | `RIGHT_TRIGGER_PIN` | GPIO21 (1k in series) |
 | Battery voltage, lights data, rumble | `BATTERY_SENSE_PIN` | GPIO0 (analog input by default; divider 10k + 1k, so the pin sees battery / 11, 0 dB range) |
 

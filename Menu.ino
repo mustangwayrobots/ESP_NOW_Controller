@@ -8,6 +8,9 @@
  *   UP/DOWN  move                      change the value      turn pages
  *   STICK    help on this item         play the tune         -
  *
+ * On the five-button board (V5): MENU is LEFT, SELECT is OK, and RIGHT does the same as OK.
+ * LEFT goes back, RIGHT goes in, UP/DOWN move or change, the left trigger is STICK.
+ *
  * What SELECT does for each item is in MenuActions.ino. Drawing is in Screens.ino.
  * "row" is a line of settingsTable[] in Settings.h.
  */
@@ -16,6 +19,15 @@ static MenuScreen menuScreen = MENU_CLOSED;
 static int menuRow   = 0;    // kept when the menu closes, so it reopens at the same item
 static int helpRow   = 0;
 static int editValue = 0;
+
+// OK, or RIGHT on the five-button board: go in, choose, save
+static bool okPressed() {
+#ifdef FIVE_BUTTONS
+  return selectButton.pressed || rightButton.pressed;
+#else
+  return selectButton.pressed;
+#endif
+}
 
 static void showList() {
   menuScreen = MENU_LIST;
@@ -29,7 +41,7 @@ static void showHelp(int row) {
 }
 
 static void listInput() {
-  if (selectButton.pressed) { selectItem(); return; }
+  if (okPressed()) { selectItem(); return; }
   if (stickButton.pressed)  { showHelp(menuRow); return; }
   int step = readUpDown();
   if (step == 0) return;
@@ -39,7 +51,7 @@ static void listInput() {
 
 static void editInput() {
   const Setting &s = settingsTable[menuRow];
-  if (selectButton.pressed) { saveItem(); return; }
+  if (okPressed()) { saveItem(); return; }
   if (s.kind == KIND_TUNE && stickButton.pressed) {
     playTune(editValue);
     drawEdit(menuRow, editValue);
@@ -57,7 +69,7 @@ static void editInput() {
 }
 
 static void helpInput() {
-  if (selectButton.pressed) { showList(); return; }
+  if (okPressed()) { showList(); return; }
   int step = readUpDown();
   if (step != 0) showHelp((helpRow - step + MENU_ITEMS) % MENU_ITEMS);
 }

@@ -59,12 +59,12 @@ static void refereeScreen(const char *big, const char *foot) {
 static bool heldLongEnough() {
   unsigned long start = millis();
   while (selectButton.down && millis() - start < 2000) {
-    showStatus("REFEREE", "", "Keep holding", "SEL for 2 seconds");
+    showStatus("REFEREE", "", "Keep holding", BTN_OK " for 2 seconds");
     delay(10);
     readInputs();
   }
   if (selectButton.down) return true;
-  showStatus("REFEREE", "", "Hold SEL", "for 2 seconds");
+  showStatus("REFEREE", "", "Hold " BTN_OK, "for 2 seconds");
   waitStopped(1200);
   return false;
 }
@@ -147,7 +147,7 @@ void runReferee() {
           unsigned long left = (FREEZE_MAX_MS - (now - freezeStart) + 999) / 1000;
           snprintf(foot, sizeof(foot), "Cars free in %lu:%02lu", left / 60, left % 60);
         } else {
-          snprintf(foot, sizeof(foot), "%s", (now / 2000) % 2 ? "SEL=match MENU=exit" : "UP=freeze DN=free");
+          snprintf(foot, sizeof(foot), "%s", (now / 2000) % 2 ? BTN_OK "=match " BTN_BACK "=exit" : "UP=freeze DN=free");
         }
         refereeScreen(frozenMode ? "FROZEN" : "READY", foot);
       }
