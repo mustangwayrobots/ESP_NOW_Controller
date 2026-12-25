@@ -116,8 +116,8 @@ Draft, not built. Same screen, stick and charger as V2, plus two trigger buttons
 | Right trigger | `RIGHT_TRIGGER_PIN` | GPIO21 (1k in series) |
 | Battery voltage, lights data, rumble | `BATTERY_SENSE_PIN` | GPIO0 (analog input by default; divider 10k + 1k, so the pin sees battery / 11, 0 dB range) |
 
-GPIO0 sharing in the firmware (`Lights.ino`): idle = analog input (battery, read about 50 times a second, not within 10 ms of light data and not during a rumble); lights = about 0.15 ms of WS2812 data, then back to analog; rumble = held HIGH, then the lights are sent again. Lights are off and rumble blocked while the screen is dimmed. Brightness is 40 of 255 (`LIGHT_BRIGHT`).
+GPIO0 sharing in the firmware (`Lights.ino`): idle = analog input (battery, read about 50 times a second, not within 10 ms of light data and not during a rumble); lights = about 0.15 ms of WS2812 data sent by the RMT hardware (the pin is handed over with `rmtInit` and given back with `rmtDeinit`), then back to analog; rumble = held HIGH, then the lights are sent again. Lights are off and rumble blocked while the screen is dimmed. Brightness is 40 of 255 (`LIGHT_BRIGHT`).
 
 Triggers: left = spin (as the stick press), right = weapon (as UP). Either one held at power-on keeps the car stopped until it is let go. The weapon is still 0 degrees at power-on and when the signal is lost.
 
-Untested on a real board: the power-on DOWN hold (GPIO2 is a strapping pin), light timing (bit-banged at 80 MHz, so a light may flicker if it fails), rumble and lights sharing GPIO0, and the radio power on HT7833 plus capacitor.
+Untested on a real board: the power-on DOWN hold (GPIO2 is a strapping pin), light data (sent with the RMT hardware, handed the pin for about 0.15 ms each time), rumble and lights sharing GPIO0, and the radio power on HT7833 plus capacitor.

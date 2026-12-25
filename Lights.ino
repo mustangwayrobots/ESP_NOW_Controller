@@ -2,9 +2,10 @@
  * ==============================================================================
  * Lights.ino - Four colored lights and the rumble motor (V4 board only)
  * ==============================================================================
+ * (The lights use the RMT hardware, so radio interrupts cannot upset their timing.)
  * Everything here shares one pin (BATTERY_SENSE_PIN, GPIO0):
  *   idle        analog input: the battery divider is read (see PowerSave.ino)
- *   lights      a short burst of WS2812 data (about 0.15 ms), then back to analog input
+ *   lights      a short burst of WS2812 data (about 0.15 ms, sent by RMT), then back to analog input
  *   rumble      held HIGH, which switches the motor on. The lights keep their color.
  * While the pin is held HIGH the battery cannot be read, and the lights cannot change.
  * After a rumble the lights are sent again, because the first one may have flickered.
@@ -19,7 +20,6 @@ int  lightCarMv     = 0;       // car battery, 0 = unknown
 bool lightCarLow    = false;
 
 #ifdef BATTERY_SENSE_PIN
-#include <soc/gpio_struct.h>
 
 const uint8_t       LIGHT_BRIGHT     = 40;     // 0-255. Low on purpose: it saves the battery
 const unsigned long LIGHT_REFRESH_MS = 1000;   // send again at least this often, in case a light glitched
@@ -43,28 +43,29 @@ bool batteryPinReadable() {
   return !rumbling && millis() - lastSent >= LIGHT_QUIET_MS;
 }
 
+// Sends the colors with the chip's RMT hardware, so radio interrupts cannot upset the timing.
+// The pin is handed to RMT for the burst (about 0.15 ms) and then back to analog input.
+// Two RMT memory blocks hold all 96 bits, so the hardware needs no help while it sends.
 static void sendLights(const uint8_t colors[LIGHT_COUNT][3]) {
-  const uint32_t mhz = getCpuFrequencyMhz();
-  const uint32_t t0h = mhz * 350 / 1000, t1h = mhz * 700 / 1000, period = mhz * 1250 / 1000;
-  const uint32_t mask = 1u << BATTERY_SENSE_PIN;
-  pinMode(BATTERY_SENSE_PIN, OUTPUT);
-  GPIO.out_w1tc.val = mask;
-  delayMicroseconds(60);                     // line low: the lights are ready for new data
-  noInterrupts();
+  const uint32_t TICK_HZ = 10000000;                  // 0.1 us per tick
+  static rmt_data_t bits[LIGHT_COUNT * 24];
+  int n = 0;
   for (int led = 0; led < LIGHT_COUNT; led++) {
-    const uint8_t grb[3] = { colors[led][1], colors[led][0], colors[led][2] };
+    const uint8_t grb[3] = { colors[led][1], colors[led][0], colors[led][2] };   // WS2812 wants green first
     for (int byte = 0; byte < 3; byte++) {
-      for (int bit = 7; bit >= 0; bit--) {
-        uint32_t start = ESP.getCycleCount();
-        GPIO.out_w1ts.val = mask;
-        uint32_t high = (grb[byte] >> bit) & 1 ? t1h : t0h;
-        while (ESP.getCycleCount() - start < high) {}
-        GPIO.out_w1tc.val = mask;
-        while (ESP.getCycleCount() - start < period) {}
+      for (int bit = 7; bit >= 0; bit--, n++) {
+        bool one = (grb[byte] >> bit) & 1;
+        bits[n].level0 = 1; bits[n].duration0 = one ? 8 : 4;   // 0.8 us or 0.4 us high
+        bits[n].level1 = 0; bits[n].duration1 = one ? 4 : 8;   // then low for the rest of the 1.2 us
       }
     }
   }
-  interrupts();
+  if (rmtInit(BATTERY_SENSE_PIN, RMT_TX_MODE, RMT_MEM_NUM_BLOCKS_2, TICK_HZ)) {
+    rmtWrite(BATTERY_SENSE_PIN, bits, n, 20);
+    rmtDeinit(BATTERY_SENSE_PIN);
+  } else {
+    Serial.println("[ERR] Lights: RMT could not start");
+  }
   pinMode(BATTERY_SENSE_PIN, ANALOG);        // line low for good: the lights show their color
   analogSetPinAttenuation(BATTERY_SENSE_PIN, ADC_0db);
   memcpy(sentColors, colors, sizeof(sentColors));
