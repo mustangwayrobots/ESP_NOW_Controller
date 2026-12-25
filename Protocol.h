@@ -81,7 +81,7 @@ struct __attribute__((packed)) RC_Packet_Structure {
   int weapon;                   // DRIVE: servo angle 0-180
   int battery;                  // TELEMETRY: car battery in millivolts
   int8_t signal;                // TELEMETRY: how strongly the car hears the controller, in dBm
-  uint16_t carId;               // TELEMETRY: colour (low 3 bits) and number (the rest, 1 to 99), made from the car's MAC
+  uint16_t carId;               // TELEMETRY: colour (low 3 bits) and number (the rest, 1 to 999), made from the car's MAC
   uint8_t classCode;            // DRIVE and REFEREE: 0 = no class, 1 to 99
   uint8_t refCommand;           // REFEREE: one of RefCommand
   uint8_t refState;             // TELEMETRY: one of RefState
